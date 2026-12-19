@@ -104,7 +104,7 @@ async function main() {
   await test('protocol: initialize names the server and carries instructions', async () => {
     const { body } = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'e2e', version: '1' } });
     assert.equal(body.result.serverInfo.name, 'docs-md');
-    assert.equal(body.result.serverInfo.version, '2.2.0');
+    assert.equal(body.result.serverInfo.version, '2.3.0');
     assert.match(body.result.instructions, /register_agent/);
   });
 

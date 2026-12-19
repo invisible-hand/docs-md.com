@@ -20,7 +20,20 @@ const nextConfig: NextConfig = {
     const shareId = ":id([a-z]+-[a-z]+-[A-Za-z0-9]{5})";
     return {
       // The MCP server's public address. /api/mcp keeps working (older client configs, the registry entry).
-      beforeFiles: [{ source: "/mcp", destination: "/api/mcp" }],
+      // /mcp/app is the same server for clients that sign in (OAuth); its sign-in endpoints and
+      // metadata documents live under /api/oauth (lib/oauth.ts).
+      beforeFiles: [
+        { source: "/mcp", destination: "/api/mcp" },
+        { source: "/mcp/app", destination: "/api/mcp/app" },
+        { source: "/.well-known/oauth-protected-resource/mcp/app", destination: "/api/oauth/metadata/resource" },
+        { source: "/.well-known/oauth-protected-resource", destination: "/api/oauth/metadata/resource" },
+        { source: "/.well-known/oauth-authorization-server", destination: "/api/oauth/metadata/server" },
+        { source: "/.well-known/openid-configuration", destination: "/api/oauth/metadata/server" },
+        { source: "/oauth/authorize", destination: "/api/oauth/authorize" },
+        { source: "/oauth/token", destination: "/api/oauth/token" },
+        { source: "/oauth/register", destination: "/api/oauth/register" },
+        { source: "/oauth/revoke", destination: "/api/oauth/revoke" },
+      ],
       afterFiles: [
         // Guides for agents as markdown: /agents.md (the index), /agents/<slug>.md, and the HTML
         // URLs when the request asks for markdown.
@@ -95,6 +108,22 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value:
               "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com https://*.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://vitals.vercel-insights.com https://*.vercel-insights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+          },
+        ],
+      },
+      {
+        // The sign-in page (app/api/oauth/authorize): no script, never framed, not indexed. Its form
+        // posts to itself and is answered with a redirect to the app that asked (claude.ai,
+        // chatgpt.com, a local client), and browsers apply form-action to that redirect too.
+        // Listed after "/:path*" so this Content-Security-Policy replaces the site-wide one.
+        source: "/oauth/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "no-store" },
+          {
+            key: "Content-Security-Policy",
+            value:
+              "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' https: http://localhost:* http://127.0.0.1:*",
           },
         ],
       },

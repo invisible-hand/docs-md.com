@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dbOperations } from '@/lib/db';
+import { oauthDb } from '@/lib/oauth-db';
 import { roomDb } from '@/lib/room-db';
 import { isAuthorizedByEnvSecret } from '@/lib/security';
 import { invalidateShare } from '@/lib/share-cache';
@@ -67,10 +68,17 @@ async function runCleanup(request: NextRequest) {
       return 0;
     });
 
+    // Sign-in for /mcp/app: expired codes and tokens, grants with no token left, abandoned client registrations.
+    const deletedOAuth = await oauthDb.deleteExpired(Date.now()).catch((error) => {
+      console.error('Error deleting expired sign-in records:', error);
+      return null;
+    });
+
     return NextResponse.json({
       success: failedCount === 0,
       deletedCount,
       deletedRooms,
+      deletedOAuth,
       failedCount,
       prunedQuotaRows,
       prunedRateWindows,

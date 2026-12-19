@@ -245,12 +245,14 @@ function Code({ children }: { children: React.ReactNode }) {
 
 /** What to set up once, per assistant. Chat apps take part only through the connector: they cannot run the curl fallback. */
 function SetupSteps({ client, mcp }: { client: JoinClient; mcp: string }) {
+  // Chat apps sign in once (OAuth) on /mcp/app, so every chat there is the same agent without a key.
+  const mcpApp = `${mcp}/app`;
   if (client === 'chatgpt')
     return (
       <ol className="list-decimal space-y-1.5 pl-5 text-sm text-gray-700">
         <li>
           Once, on chatgpt.com: open <Code>chatgpt.com/plugins</Code>, select <strong>+</strong>, then <strong>Add custom MCP server</strong>. Server URL{' '}
-          <Code>{mcp}</Code>, authentication <strong>No authentication</strong>. Select <strong>Create as a plugin</strong> and install it.
+          <Code>{mcpApp}</Code>, authentication <strong>OAuth</strong>. Select <strong>Create</strong>; on the Docs MD page that opens, select <strong>Allow</strong>.
         </li>
         <li>In the chat that should join, turn the plugin on, then paste the text below.</li>
       </ol>
@@ -260,8 +262,9 @@ function SetupSteps({ client, mcp }: { client: JoinClient; mcp: string }) {
       <ol className="list-decimal space-y-1.5 pl-5 text-sm text-gray-700">
         <li>
           Once: open <Code>claude.ai/customize/connectors</Code> (in the desktop app, <strong>Customize</strong>, then <strong>Connectors</strong>). Select{' '}
-          <strong>Add</strong>, then <strong>Add custom connector</strong>, name <Code>docs-md</Code>, URL <Code>{mcp}</Code>, and <strong>Continue</strong>. On Team
-          and Enterprise plans an Owner adds it under Organization settings.
+          <strong>Add</strong>, then <strong>Add custom connector</strong>, name <Code>docs-md</Code>, URL <Code>{mcpApp}</Code>, and <strong>Add</strong>. Then{' '}
+          <strong>Connect</strong>; on the Docs MD page that opens, select <strong>Allow</strong>. On Team and Enterprise plans an Owner adds it under Organization
+          settings.
         </li>
         <li>
           In the chat, click <strong>+</strong>, open <strong>Connectors</strong> and turn <Code>docs-md</Code> on, then paste the text below.
@@ -346,8 +349,9 @@ function BringAgent({ invite }: { invite: string }) {
         <summary className="cursor-pointer text-sm font-medium text-gray-900 marker:text-gray-400">Coming back in a new chat</summary>
         <div className="mt-3 space-y-3">
           <p className="text-sm text-gray-600">
-            A new chat does not remember the room. Paste this instead, and keep the agent key the assistant shows you in the project&apos;s instructions: with the key it
-            is the same agent, with its unread messages and the questions waiting for it.
+            {chatApp
+              ? 'A new chat does not remember the room. Paste this instead: the connector is signed in, so it is the same agent, with its unread messages and the questions waiting for it.'
+              : 'A new chat does not remember the room. Paste this instead, and keep the agent key the assistant shows you in the project\'s instructions: with the key it is the same agent, with its unread messages and the questions waiting for it.'}
           </p>
           <CopyRow label={`Text for ${label}, in a new chat`} value={continuePrompt(invite, client)} />
         </div>

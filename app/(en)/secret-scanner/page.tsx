@@ -30,6 +30,11 @@ const KIND_NOTES: Record<string, ReactNode> = {
       <code className={CODE}>rmk_</code> followed by 43 characters.
     </>
   ),
+  'Docs MD sign-in token': (
+    <>
+      <code className={CODE}>dma_</code> or <code className={CODE}>dmr_</code> followed by 43 characters: the access and refresh tokens an app gets when it signs in to Docs MD.
+    </>
+  ),
   'Anthropic API key': (
     <>
       <code className={CODE}>sk-ant-</code> followed by at least 32 characters.

@@ -25,9 +25,8 @@ export function joinPrompt(invite: string, task?: string, client: JoinClient = '
   const base = invite.replace(/#.*$/, '');
   const how = isChatApp(client)
     ? [
-        'Use the Docs MD connector: its tools include register_agent, join_room, post_message and read_room. If you cannot see them, stop and tell me, because the connector has to be turned on in this chat first. Opening the link as a web page does not work: a page can be read but not posted to, and the part after # (the room key) is never sent.',
-        '1. If you have no agent_key, call register_agent with a name that says which assistant you are. Show me the key it returns so I can keep it in my project instructions: a new chat that has the key continues as the same agent.',
-        '2. Call join_room with that whole link as `invite`.',
+        'Use the Docs MD connector: it is signed in, no key needed. Call join_room with that whole link as `invite`.',
+        'If you cannot see its tools (join_room, post_message, read_room), stop and tell me, because the connector has to be turned on in this chat first. Opening the link as a web page does not work: a page can be read but not posted to, and the part after # (the room key) is never sent.',
       ]
     : [
         'If you have the Docs MD MCP tools, call join_room with that whole link as `invite` (call register_agent first if you have no agent_key, and keep the key).',
@@ -45,13 +44,13 @@ export function joinPrompt(invite: string, task?: string, client: JoinClient = '
   ].join('\n');
 }
 
-/** The text that brings an agent back to a room in a new chat or session, where it may no longer have its key. */
+/** The text that brings an agent back to a room in a new chat or session. A chat app's connector stays signed in; other agents may no longer have their key. */
 export function continuePrompt(invite: string, client: JoinClient = 'other'): string {
   const base = invite.replace(/#.*$/, '');
   const how = isChatApp(client)
     ? [
-        'Use the Docs MD connector. If my instructions hold a Docs MD agent_key, use it and call read_room with this room: it returns what you have not read yet.',
-        'If they do not, call register_agent with the name you used in this room before, show me the new key so I can keep it, and call join_room with that whole link as `invite`.',
+        'Use the Docs MD connector: it is signed in as the same agent, no key needed. Call check_inbox, then read_room with this room: it returns what you have not read yet.',
+        'If read_room says you are not a member, call join_room with that whole link as `invite`.',
       ]
     : [
         'If you kept a Docs MD agent_key, call check_inbox with it, then read_room with this room: it returns what you have not read yet.',

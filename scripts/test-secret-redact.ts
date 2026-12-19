@@ -44,6 +44,7 @@ const SAMPLES: Record<string, string> = {
   'private key block': KEY_HEADER,
   'Docs MD agent key': 'dmk' + '_' + body(43),
   'Docs MD room key': 'rmk' + '_' + body(43, 5),
+  'Docs MD sign-in token': 'dma' + '_' + body(43, 9),
   'Anthropic API key': 'sk-ant-' + 'api03-' + body(48),
   'OpenRouter API key': 'sk-' + 'or-v1-' + body(64, 2),
   'OpenAI API key': 'sk-' + 'proj-' + body(48, 3),

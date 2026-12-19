@@ -113,6 +113,7 @@ export async function initDatabase() {
     await addShareOriginColumns();
     await createAgentSchema();
     await (await import('./room-db')).createRoomSchema();
+    await (await import('./oauth-db')).createOAuthSchema();
   } catch (error) {
     console.error('Error initializing database:', error);
   }
@@ -266,7 +267,7 @@ export interface ShareReport {
   notified_at: number | null;
 }
 
-function normalizeAgent(row: Record<string, unknown> | undefined): Agent | undefined {
+export function normalizeAgent(row: Record<string, unknown> | undefined): Agent | undefined {
   if (!row) return undefined;
   return {
     ...(row as unknown as Agent),

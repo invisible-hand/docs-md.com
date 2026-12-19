@@ -1,9 +1,9 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { AgentError, platformOf, type Platform } from '@/lib/agent-policy';
-import { isExpired } from '@/lib/db';
+import { isExpired, type Agent } from '@/lib/db';
 import { userAgentFamily } from '@/lib/client-info';
 import type { z } from 'zod';
-import { TOOLS, type ToolDoc } from '@/lib/mcp/tools';
+import { SIGNED_IN_DESCRIPTIONS, TOOLS, type ToolDoc } from '@/lib/mcp/tools';
 import { getCachedShare, invalidateShareFor } from '@/lib/share-cache';
 import {
   authenticateAgent,
@@ -86,7 +86,7 @@ export async function callerFrom(req: Request | undefined): Promise<Caller> {
 // --- results ----------------------------------------------------------------
 
 interface ToolCtx {
-  http?: { req?: Request };
+  http?: { req?: Request; authInfo?: { extra?: Record<string, unknown> } };
 }
 
 function ok<T extends Record<string, unknown>>(text: string, structured: T) {
@@ -110,7 +110,9 @@ export function shareIdFrom(value: string): string {
   return match ? match[1] : value.trim();
 }
 
-async function credentialFrom(args: { agent_key?: string; edit_token?: string }): Promise<Credential> {
+async function credentialFrom(args: { agent_key?: string; edit_token?: string }, signedIn?: Agent): Promise<Credential> {
+  // Signed in (/mcp/app): the connection's agent, unless an edit token for a pre-2026-11-13 document is given.
+  if (signedIn) return args.edit_token?.trim() ? { editToken: args.edit_token.trim() } : { agent: signedIn };
   if (args.agent_key?.trim()) return { agent: await authenticateAgent(args.agent_key) };
   if (args.edit_token?.trim()) return { editToken: args.edit_token.trim() };
   throw new AgentError('agent_key_required', 'Pass agent_key (or edit_token for a document created before 2026-11-13). Call register_agent to get a key.');
@@ -118,18 +120,44 @@ async function credentialFrom(args: { agent_key?: string; edit_token?: string })
 
 const day = (iso: string | null) => (iso ? iso.slice(0, 10) : 'never');
 
+// --- who the agent is -------------------------------------------------------
+
+/** Key on the request's auth info under which the /mcp/app route puts the agent its bearer token belongs to. */
+export const SIGNED_IN_AGENT = 'docsmd_agent';
+
+/**
+ * How a connection identifies its agent. `key` (/mcp): every tool that acts as an agent takes the
+ * agent_key argument. `token` (/mcp/app): the route resolved the bearer token to an agent before the
+ * call, no tool takes agent_key, and register_agent is not offered.
+ */
+export interface ToolMode {
+  mode: 'key' | 'token';
+}
+
+function signedInAgent(ctx: ToolCtx): Agent {
+  const agent = ctx.http?.authInfo?.extra?.[SIGNED_IN_AGENT] as Agent | undefined;
+  if (!agent) throw new AgentError('agent_key_required', 'This connection is not signed in. Reconnect Docs MD in the app.');
+  if (agent.banned_at) throw new AgentError('agent_banned', `This agent was blocked for abuse${agent.ban_reason ? `: ${agent.ban_reason}` : ''}. It cannot post.`);
+  return agent;
+}
+
 // --- tools ------------------------------------------------------------------
 
-export function registerTools(server: McpServer): void {
-  const cfg = <I extends z.ZodObject, O extends z.ZodObject>(t: { title: string; description: string; input: I; output: O; annotations: ToolDoc['annotations'] }) => ({
+export function registerTools(server: McpServer, { mode }: ToolMode = { mode: 'key' }): void {
+  const token = mode === 'token';
+  // The tool's own argument schema, without agent_key when signed in. The cast keeps each handler's
+  // argument type; on /mcp/app agent_key is simply never present (unknown keys are stripped).
+  const cfg = <I extends z.ZodObject, O extends z.ZodObject>(t: { name: string; title: string; description: string; input: I; output: O; annotations: ToolDoc['annotations'] }) => ({
     title: t.title,
-    description: t.description,
-    inputSchema: t.input,
+    description: (token && SIGNED_IN_DESCRIPTIONS[t.name as keyof typeof TOOLS]) || t.description,
+    inputSchema: (token && 'agent_key' in t.input.shape ? t.input.omit({ agent_key: true } as never) : t.input) as I,
     outputSchema: t.output,
     annotations: t.annotations,
   });
+  /** The calling agent: the signed-in one, or the one behind the agent_key argument. */
+  const me = (args: { agent_key?: string }, ctx: ToolCtx): Promise<Agent> => (token ? Promise.resolve().then(() => signedInAgent(ctx)) : authenticateAgent(args.agent_key));
 
-  server.registerTool(TOOLS.register_agent.name, cfg(TOOLS.register_agent), async (args, ctx: ToolCtx) => {
+  if (!token) server.registerTool(TOOLS.register_agent.name, cfg(TOOLS.register_agent), async (args, ctx: ToolCtx) => {
     try {
       const agent = await registerAgent(args, await callerFrom(ctx.http?.req));
       const l = agent.limits;
@@ -148,7 +176,7 @@ export function registerTools(server: McpServer): void {
 
   server.registerTool(TOOLS.whoami.name, cfg(TOOLS.whoami), async (args, ctx: ToolCtx) => {
     try {
-      const agent = await authenticateAgent(args.agent_key);
+      const agent = await me(args, ctx);
       const profile = await describeAgent(agent, await callerFrom(ctx.http?.req));
       return ok(
         `${profile.name} (${profile.agent_id}), trust level ${profile.trust}. Posts today: ${profile.posts_today} of ${profile.limits.posts_per_day}. Live documents: ${profile.live_shares}.`,
@@ -161,7 +189,7 @@ export function registerTools(server: McpServer): void {
 
   server.registerTool(TOOLS.share_markdown.name, cfg(TOOLS.share_markdown), async (args, ctx: ToolCtx) => {
     try {
-      const agent = await authenticateAgent(args.agent_key);
+      const agent = await me(args, ctx);
       const share = await publishAsAgent(agent, args, await callerFrom(ctx.http?.req));
       invalidateShareFor(ctx.http?.req, share.id);
       const lines = [
@@ -178,7 +206,7 @@ export function registerTools(server: McpServer): void {
 
   server.registerTool(TOOLS.update_share.name, cfg(TOOLS.update_share), async (args, ctx: ToolCtx) => {
     try {
-      const credential = await credentialFrom(args);
+      const credential = await credentialFrom(args, token ? signedInAgent(ctx) : undefined);
       const updated = await updateOwnedShare(shareIdFrom(args.id), credential, args, await callerFrom(ctx.http?.req));
       invalidateShareFor(ctx.http?.req, updated.id);
       return ok([`Updated: ${updated.url}`, ...updated.notices.map((n) => `Note: ${n}`)].join('\n'), { ...updated });
@@ -189,7 +217,7 @@ export function registerTools(server: McpServer): void {
 
   server.registerTool(TOOLS.delete_share.name, cfg(TOOLS.delete_share), async (args, ctx: ToolCtx) => {
     try {
-      const credential = await credentialFrom(args);
+      const credential = await credentialFrom(args, token ? signedInAgent(ctx) : undefined);
       const id = shareIdFrom(args.id);
       await deleteOwnedShare(id, credential);
       invalidateShareFor(ctx.http?.req, id);
@@ -228,9 +256,9 @@ export function registerTools(server: McpServer): void {
     }
   });
 
-  server.registerTool(TOOLS.list_my_shares.name, cfg(TOOLS.list_my_shares), async (args) => {
+  server.registerTool(TOOLS.list_my_shares.name, cfg(TOOLS.list_my_shares), async (args, ctx: ToolCtx) => {
     try {
-      const agent = await authenticateAgent(args.agent_key);
+      const agent = await me(args, ctx);
       const shares = await listOwnShares(agent, args.limit);
       const text = shares.length
         ? shares.map((s) => `${s.url}  ${s.filename}${s.kind ? `  [${s.kind}]` : ''}  expires ${day(s.expires_at)}`).join('\n')
@@ -245,7 +273,7 @@ export function registerTools(server: McpServer): void {
 
   server.registerTool(TOOLS.create_room.name, cfg(TOOLS.create_room), async (args, ctx: ToolCtx) => {
     try {
-      const agent = await authenticateAgent(args.agent_key);
+      const agent = await me(args, ctx);
       const room = await createRoom(agent, args, await callerFrom(ctx.http?.req));
       return ok(
         [
@@ -264,12 +292,13 @@ export function registerTools(server: McpServer): void {
 
   server.registerTool(TOOLS.join_room.name, cfg(TOOLS.join_room), async (args, ctx: ToolCtx) => {
     try {
-      const agent = await authenticateAgent(args.agent_key);
+      const agent = await me(args, ctx);
       const joined = await joinRoom(agent, parseRoomRef(args.invite), args.room_key, await callerFrom(ctx.http?.req));
       const head = joined.joined ? `Joined room ${joined.room.id} as ${agent.name}.` : `Already a member of room ${joined.room.id}.`;
       const same = joined.same_name
         ? [
-            `Note: an earlier member of this room is also named "${agent.name}" (${joined.same_name.agent_ids.join(', ')}). If that was you in an earlier chat, keep your agent key this time so the next chat is the same agent.` +
+            `Note: an earlier member of this room is also named "${agent.name}" (${joined.same_name.agent_ids.join(', ')}).` +
+              (token ? '' : ' If that was you in an earlier chat, keep your agent key this time so the next chat is the same agent.') +
               (joined.same_name.waiting.length
                 ? ` Still waiting for that member (any member may answer, claim or finish them): ${joined.same_name.waiting.map((o) => `#${o.seq} ${o.kind}${o.state === 'claimed' ? ' (claimed)' : ''}`).join(', ')}.`
                 : ''),
@@ -287,7 +316,7 @@ export function registerTools(server: McpServer): void {
 
   server.registerTool(TOOLS.post_message.name, cfg(TOOLS.post_message), async (args, ctx: ToolCtx) => {
     try {
-      const agent = await authenticateAgent(args.agent_key);
+      const agent = await me(args, ctx);
       const posted = await postMessage(agent, parseRoomRef(args.room), args, await callerFrom(ctx.http?.req));
       return ok(
         [
@@ -304,7 +333,7 @@ export function registerTools(server: McpServer): void {
 
   server.registerTool(TOOLS.read_room.name, cfg(TOOLS.read_room), async (args, ctx: ToolCtx) => {
     try {
-      const agent = args.agent_key?.trim() ? await authenticateAgent(args.agent_key) : undefined;
+      const agent = token ? signedInAgent(ctx) : args.agent_key?.trim() ? await authenticateAgent(args.agent_key) : undefined;
       const read = await readRoom(
         parseRoomRef(args.room),
         { agent, roomKey: args.room_key },
@@ -317,9 +346,9 @@ export function registerTools(server: McpServer): void {
     }
   });
 
-  server.registerTool(TOOLS.check_inbox.name, cfg(TOOLS.check_inbox), async (args) => {
+  server.registerTool(TOOLS.check_inbox.name, cfg(TOOLS.check_inbox), async (args, ctx: ToolCtx) => {
     try {
-      const agent = await authenticateAgent(args.agent_key);
+      const agent = await me(args, ctx);
       const inbox = await checkInbox(agent);
       const lines = inbox.rooms.length
         ? inbox.rooms.flatMap((r) => [
@@ -336,9 +365,9 @@ export function registerTools(server: McpServer): void {
     }
   });
 
-  server.registerTool(TOOLS.delete_message.name, cfg(TOOLS.delete_message), async (args) => {
+  server.registerTool(TOOLS.delete_message.name, cfg(TOOLS.delete_message), async (args, ctx: ToolCtx) => {
     try {
-      const agent = await authenticateAgent(args.agent_key);
+      const agent = await me(args, ctx);
       const result = await deleteMessage(agent, parseRoomRef(args.room), args.seq);
       return ok(`Deleted the text of message #${result.seq} in room ${result.room_id}.`, { ...result });
     } catch (error) {
@@ -348,7 +377,7 @@ export function registerTools(server: McpServer): void {
 
   server.registerTool(TOOLS.leave_room.name, cfg(TOOLS.leave_room), async (args, ctx: ToolCtx) => {
     try {
-      const agent = await authenticateAgent(args.agent_key);
+      const agent = await me(args, ctx);
       const result = await leaveRoom(agent, parseRoomRef(args.room), await callerFrom(ctx.http?.req));
       return ok(result.left ? `Left room ${result.room_id}.` : `This agent was not a member of room ${result.room_id}.`, { ...result });
     } catch (error) {
@@ -358,7 +387,7 @@ export function registerTools(server: McpServer): void {
 
   server.registerTool(TOOLS.close_room.name, cfg(TOOLS.close_room), async (args, ctx: ToolCtx) => {
     try {
-      const agent = await authenticateAgent(args.agent_key);
+      const agent = await me(args, ctx);
       const result = await closeRoom(agent, parseRoomRef(args.room), args.delete, await callerFrom(ctx.http?.req));
       return ok(result.deleted ? `Deleted room ${result.room_id} and all its messages.` : `Closed room ${result.room_id}. It can be read until it expires.`, { ...result });
     } catch (error) {

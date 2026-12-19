@@ -266,6 +266,8 @@ const SECRET_PATTERNS: SecretPattern[] = [
   { kind: 'private key block', re: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY(?: BLOCK)?-----/g },
   { kind: 'Docs MD agent key', re: re(String.raw`dmk_[A-Za-z0-9_-]{43}\b`) },
   { kind: 'Docs MD room key', re: re(String.raw`rmk_[A-Za-z0-9_-]{43}\b`) },
+  // Access and refresh tokens of a sign-in on /mcp/app (lib/oauth.ts).
+  { kind: 'Docs MD sign-in token', re: re(String.raw`dm[ar]_[A-Za-z0-9_-]{43}\b`) },
   { kind: 'Anthropic API key', re: re(String.raw`sk-ant-[A-Za-z0-9_-]{32,}`) },
   { kind: 'OpenRouter API key', re: re(String.raw`sk-or-v1-[A-Za-z0-9]{40,}`) },
   // Any other `sk-` key of this length; the two vendors above have their own kind.

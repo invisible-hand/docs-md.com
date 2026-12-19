@@ -412,7 +412,7 @@ export const TOOLS: Tool[] = [
     metaDescription:
       'Paste text, a log or a config and find API keys, tokens and private keys before you share it. Runs in your browser; nothing is uploaded.',
     category: 'agents',
-    updated: '2026-11-24',
+    updated: '2026-12-19',
   },
 
   // ---- reference -----------------------------------------------------------

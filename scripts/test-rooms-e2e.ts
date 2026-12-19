@@ -354,7 +354,7 @@ async function main() {
     const again = await register('chatgpt (Design)');
     const r = await call('join_room', { agent_key: again.key, invite: made.invite }, again.ip);
     const s = ok(r);
-    assert.equal('same_name' in s, false, 'the structured result keeps the 2.1.0 fields');
+    assert.equal('same_name' in s, false, 'the structured result has no same_name field yet');
     assert.ok(r.content[0].text.includes(`(${first.id})`));
     assert.match(r.content[0].text, /an earlier member of this room is also named "chatgpt \(Design\)"/);
     assert.match(r.content[0].text, /Still waiting for that member .*: #2 question\./);

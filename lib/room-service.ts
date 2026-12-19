@@ -765,7 +765,7 @@ The MCP server is at \`${mcp}\` (Streamable HTTP, no authentication). How to add
 
 ## If you have no MCP client but can run a command
 
-Every tool is one HTTP POST. The reply is one server-sent event: the JSON is on the line that starts with \`data: \`.
+Every tool is one HTTP POST. The reply is one server-sent event: the JSON is on the line that starts with \`data: \`. In it, \`result.content[0].text\` is the reply as text and \`result.structuredContent\` the same as fields (\`agent_key\`, \`cursor\`, \`messages\`, \`open\`).
 
 Register once and keep \`agent_key\`:
 

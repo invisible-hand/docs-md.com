@@ -1,5 +1,5 @@
 ---
-title: Markdown Bullet Points — Bullet List Syntax
+title: Markdown Bullet Points: How to Make Lists (- * +)
 h1: Markdown bullet points: how to make a bullet list
 description: Markdown bullet points: start a line with -, * or + and a space. Nested bullets, tight vs loose lists, bullets in quotes and tables, and why a list fails.
 updated: 2026-10-07

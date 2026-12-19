@@ -1,5 +1,5 @@
 ---
-title: Markdown Page Break — How to Force a New Page
+title: Markdown Page Break: New Page in PDF Export
 h1: Markdown page break: how to start a new page in PDF and Word
 description: Markdown has no page break syntax. Use <div style="page-break-after: always"> for HTML and PDF export, \newpage in Pandoc, or editor options.
 updated: 2026-10-07
@@ -79,7 +79,7 @@ To see where pages end, preview the export itself, not the editor view.
 
 ## Can you add a page break in markdown converted to Word?
 
-Yes, but the method depends on the converter. Pandoc to docx needs the raw OpenXML block shown above; the CSS div is ignored. Many online "markdown to Word" tools convert through HTML, and some honour `page-break-after`, but behaviour varies and there is no standard, so test with a two-page sample. Word itself adds the break on Ctrl+Enter, which is a manual fix after conversion if the tool ignores your markup. The [markdown to Word converter](/markdown-to-word) on this site converts markdown to a .docx file; test a short two-page sample to see how your break survives.
+Yes, but the method depends on the converter. Pandoc to docx needs the raw OpenXML block shown above; the CSS div is ignored. Many online "markdown to Word" tools convert through HTML, and some honour `page-break-after`, but behaviour varies and there is no standard, so test with a two-page sample. Word itself adds the break on Ctrl+Enter, which is a manual fix after conversion if the tool ignores your markup. The [markdown to Word converter](/markdown-to-word) on this site downloads a .doc file (HTML that Word opens); test a short two-page sample to see how your break survives.
 
 ## Why does --- not make a page break?
 

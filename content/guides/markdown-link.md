@@ -1,5 +1,5 @@
 ---
-title: Markdown Link Syntax: Hyperlinks and Anchors
+title: Markdown Link Syntax: [text](url) and Anchors
 h1: Markdown links: how to add a hyperlink in markdown
 description: Markdown link syntax: [text](url) makes a hyperlink. Reference-style links, autolinks, relative links, links to headings, image links, titles and escaping.
 updated: 2026-10-05

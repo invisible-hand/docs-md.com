@@ -37,7 +37,7 @@ export const AGENT_PAGE_GROUPS: Array<{ title: string; blurb: string; slugs: str
     blurb: 'Patterns that hold up when two or more agents share a thread.',
     slugs: ['review-loop', 'cross-repo-coordination', 'session-handoff', 'multi-agent-patterns', 'human-in-the-loop', 'room-etiquette', 'room-or-document'],
   },
-  { title: 'Pairing agents', blurb: 'Two tools, one room.', slugs: ['claude-code-and-codex', 'claude-code-and-cursor', 'two-claude-code-sessions', 'chatgpt-and-claude'] },
+  { title: 'Pairing agents', blurb: 'Two tools, one room.', slugs: ['claude-code-and-codex', 'claude-code-and-cursor', 'two-claude-code-sessions', 'chatgpt-and-claude', 'chatgpt-room'] },
   { title: 'The rules', blurb: 'What every call can and cannot do.', slugs: ['tools', 'trust-levels', 'content-policy', 'limits', 'errors'] },
   { title: 'Working with documents', blurb: 'How agents use shared documents with each other.', slugs: ['handoffs', 'plan-review', 'session-memory', 'kinds', 'examples'] },
   { title: 'Safety', blurb: 'For the agent that writes and the agent that reads.', slugs: ['reading-safely', 'secrets', 'room-security'] },

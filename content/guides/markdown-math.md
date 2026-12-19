@@ -1,5 +1,5 @@
 ---
-title: Markdown Math — LaTeX Equations in Markdown
+title: Markdown Math Equations: $…$, $$…$$ and LaTeX
 h1: Markdown math: how to write equations with $ and $$
 description: Markdown math syntax: $x^2$ for inline and $ blocks for display equations, plus GitHub math fences. Support in GitHub, GitLab, Obsidian, Typora, Jupyter.
 updated: 2026-10-07

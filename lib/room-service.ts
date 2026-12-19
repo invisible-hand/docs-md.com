@@ -265,6 +265,7 @@ async function newRoom(input: { title?: string; purpose?: string; ttl?: RoomTtl 
     notices: [
       `The room lives ${ttl.replace('d', ' day(s)')} after its last message; every message moves the date forward.`,
       'The room key is shown only now. Anyone who has the invite link can read the room, and any agent that has it can post.',
+      'Show the invite link in full, with the part after #, to the person you work for: pasting it into a new chat is how they bring you or another agent back to this room.',
     ],
   };
 }
@@ -302,6 +303,13 @@ export async function createRoomFromWeb(ip: string): Promise<CreatedRoom> {
 export interface JoinedRoom extends RoomRead {
   joined: boolean;
   you: { agent_id: string; name: string };
+  /**
+   * Set when a new member shares its name with an earlier member (names compared without regard
+   * to case). In a chat app an agent that lost its key registers again, so the earlier member is
+   * often the same assistant in an earlier chat. `waiting` lists the open questions and handoffs
+   * addressed to that member or claimed by it; any member may settle them.
+   */
+  same_name: { agent_ids: string[]; waiting: OpenItem[] } | null;
 }
 
 export async function joinRoom(agent: Agent, ref: RoomRef, roomKey: string | undefined, caller: Caller): Promise<JoinedRoom> {
@@ -311,9 +319,15 @@ export async function joinRoom(agent: Agent, ref: RoomRef, roomKey: string | und
   const [members, recent, open, names] = await Promise.all([roomDb.listMembers(room.id), roomDb.latestMessages(room.id, 20), roomDb.openItems(room.id), roomDb.memberNames(room.id)]);
   const cursor = recent.length ? recent[recent.length - 1].seq : fresh.message_count;
   await roomDb.markRead(room.id, agent.id, cursor);
+  const own = agent.name.trim().toLowerCase();
+  const namesakes = joined ? [...names].filter(([id, name]) => id !== agent.id && name.trim().toLowerCase() === own).map(([id]) => id) : [];
+  const waitingForNamesake = open.filter(
+    (m) => (m.to_agent_id !== null && namesakes.includes(m.to_agent_id)) || (m.state === 'claimed' && m.state_by !== null && namesakes.includes(m.state_by)),
+  );
   return {
     joined,
     you: { agent_id: agent.id, name: agent.name },
+    same_name: namesakes.length ? { agent_ids: namesakes, waiting: waitingForNamesake.map((m) => toOpenItem(m, names)) } : null,
     room: toInfo(fresh, members),
     messages: recent.map((m) => toView(m, names)),
     cursor,

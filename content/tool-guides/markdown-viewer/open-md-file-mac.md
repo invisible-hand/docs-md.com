@@ -3,7 +3,7 @@ title: How to Open a .md File on a Mac (Formatted or Raw)
 h1: How do I open a .md file on a Mac?
 description: TextEdit and Quick Look show a .md file as raw text. How to read it formatted on macOS: a browser viewer, a Quick Look extension or VS Code's preview.
 tool: markdown-viewer
-updated: 2026-10-20
+updated: 2026-12-19
 related: /markdown-viewer/open-md-file-windows, /markdown-viewer/why-md-file-shows-symbols, /markdown-viewer/preview-markdown-in-vs-code, /readme-generator/how-to-open-readme-md
 ---
 Control-click the file, choose Open With, and pick TextEdit. A .md file is plain text, so it opens, but you see the raw markdown symbols. macOS has no built-in markdown renderer, so to read it formatted use a browser viewer, a Quick Look extension, or an editor with a preview such as VS Code.
@@ -52,4 +52,4 @@ pandoc README.md -s -o README.html && open README.html
 
 ## Which option should I pick?
 
-For a file someone sent you, the browser viewer: no install, complete rendering, nothing uploaded. If you preview markdown files in Finder all day, install a Quick Look extension. If you edit markdown, use VS Code or a dedicated editor. If the file is a README from a GitHub project, the [GitHub README viewer](/github-readme-viewer) reads it from the repository with its relative links and images working, and [the Windows version of this guide](/markdown-viewer/open-md-file-windows) covers the same steps for a PC.
+For a file someone sent you, the browser viewer: no install, complete rendering, nothing uploaded. If you preview markdown files in Finder all day, install a Quick Look extension. If you edit markdown, use VS Code or a dedicated editor. If the file is a README from a GitHub project, the [GitHub README viewer](/github-readme-viewer) reads it from the repository with its relative links and images working, and [the Windows version of this guide](/markdown-viewer/open-md-file-windows) covers the same steps for a PC. To open the file in Obsidian, see [how to open a .md file in Obsidian](/markdown-viewer/open-md-file-in-obsidian); for every other device, [how to open a .md file](/markdown-viewer/how-to-open-md-file).

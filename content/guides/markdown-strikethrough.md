@@ -1,5 +1,5 @@
 ---
-title: Markdown Strikethrough — ~~Double Tildes~~
+title: Markdown Strikethrough: How to ~~Cross Out~~ Text
 h1: How to strikethrough text in markdown
 description: Cross out text in markdown with double tildes, ~~like this~~. Single vs double tilde, Slack and Notion single-tilde forms, <del> vs <s>, per-app table.
 updated: 2026-10-15

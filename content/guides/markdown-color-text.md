@@ -1,5 +1,5 @@
 ---
-title: Markdown Color Text — How to Change Text Color
+title: How to Color Text in Markdown (GitHub, Discord)
 h1: Markdown color text: how to change the color of text
 description: Markdown has no color syntax. Use <span style> where HTML is allowed, the math color trick or diff blocks on GitHub, Discord ANSI blocks, Obsidian, Notion.
 updated: 2026-10-07

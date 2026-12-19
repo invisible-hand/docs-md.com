@@ -3,7 +3,7 @@ title: How to Open a .md File on iPhone or Android
 h1: How do I open a .md file on iPhone or Android?
 description: Phones show a .md file as plain text or not at all. How to read it formatted on iPhone, iPad and Android: a browser viewer or a markdown app, step by step.
 tool: markdown-viewer
-updated: 2026-10-20
+updated: 2026-12-19
 related: /markdown-viewer/open-md-file-windows, /markdown-viewer/open-md-file-mac, /markdown-viewer/why-md-file-shows-symbols, /markdown-viewer/render-markdown-to-pdf-or-link
 ---
 Save the file to your phone, open a browser-based markdown viewer and pick the file there. Neither iOS nor Android renders markdown on its own: the iPhone Files app shows a .md file as plain text, and Android opens it in whatever text app you have, if any. A viewer or a markdown app shows it formatted.
@@ -55,4 +55,4 @@ They work the same way. `.markdown` is a longer extension for the same format, a
 
 ## Which option should I pick?
 
-For a single file, the browser viewer: nothing to install on either platform, and the rendering matches GitHub. For a folder of notes you read every day, a markdown app such as Obsidian. For a repository README, the GitHub website. On a computer the steps are different; see the guides for [Windows](/markdown-viewer/open-md-file-windows) and [Mac](/markdown-viewer/open-md-file-mac).
+For a single file, the browser viewer: nothing to install on either platform, and the rendering matches GitHub. For a folder of notes you read every day, a markdown app such as Obsidian. For a repository README, the GitHub website. On a computer the steps are different; see the guides for [Windows](/markdown-viewer/open-md-file-windows), [Mac](/markdown-viewer/open-md-file-mac) and [Linux](/markdown-viewer/open-md-file-linux).

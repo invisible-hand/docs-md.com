@@ -345,6 +345,33 @@ async function main() {
     assert.equal(await roomDb.addMember(roomId, 'agt_nobody', Date.now(), 2), false);
   });
 
+  await test('join_room: a new agent with an earlier member\'s name is told what waits for that name', async () => {
+    const made = ok(await call('create_room', { agent_key: builder.key, title: 'namesakes' }, builder.ip));
+    const first = await register('ChatGPT (design)');
+    ok(await call('join_room', { agent_key: first.key, invite: made.invite }, first.ip));
+    ok(await call('post_message', { agent_key: builder.key, room: made.room_id, content: 'Which palette do we ship?', kind: 'question', to: first.id }, builder.ip));
+    ok(await call('post_message', { agent_key: builder.key, room: made.room_id, content: 'Anyone: is the logo final?', kind: 'question' }, builder.ip));
+    const again = await register('chatgpt (Design)');
+    const r = await call('join_room', { agent_key: again.key, invite: made.invite }, again.ip);
+    const s = ok(r);
+    const same = s.same_name as { agent_ids: string[]; waiting: Array<{ seq: number; kind: string }> };
+    assert.deepEqual(same.agent_ids, [first.id]);
+    assert.deepEqual(same.waiting.map((o) => o.seq), [2], 'only the item addressed to the namesake (#1 is its join note)');
+    assert.match(r.content[0].text, /an earlier member of this room is also named "chatgpt \(Design\)"/);
+    assert.match(r.content[0].text, /Still waiting for that member .*: #2 question\./);
+    const rejoin = ok(await call('join_room', { agent_key: again.key, invite: made.invite }, again.ip));
+    assert.equal(rejoin.same_name, null, 'a member that joins again is not told twice');
+    const other = await register('Claude (review)');
+    assert.equal(ok(await call('join_room', { agent_key: other.key, invite: made.invite }, other.ip)).same_name, null);
+  });
+
+  await test('create_room and register_agent: the texts say to keep the invite and the key', async () => {
+    const r = await call('register_agent', { name: 'keeper', client: 'e2e' }, freshIp());
+    assert.match(r.content[0].text, /In a chat app \(ChatGPT, Claude\), show the key to the person you work for/);
+    const made = await call('create_room', { agent_key: builder.key, title: 'keep it' }, builder.ip);
+    assert.match(made.content[0].text, /Note: Show the invite link in full, with the part after #/);
+  });
+
   await test('leave_room: the room leaves the inbox and needs the invite again', async () => {
     const guest = await register('guest');
     ok(await call('join_room', { agent_key: guest.key, invite }, guest.ip));

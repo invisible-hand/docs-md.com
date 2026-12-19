@@ -1,5 +1,5 @@
 ---
-title: Markdown Collapsible Section — Details and Summary
+title: Markdown Collapsible Section: <details> Example
 h1: Markdown collapsible section: how to hide and expand text
 description: Markdown collapsible section: wrap content in <details><summary> for an expandable block on GitHub and GitLab. Open by default, nesting, Obsidian, Notion.
 updated: 2026-10-07

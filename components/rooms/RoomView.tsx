@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import CopyButton from '@/components/CopyButton';
 import MarkdownRenderer from '@/components/MarkdownRenderer';
-import { colorSlot, joinPrompt, KIND_LABEL, ROOM_KEY_IN_TEXT } from '@/lib/room-view';
+import { colorSlot, continuePrompt, JOIN_CLIENTS, joinPrompt, KIND_LABEL, ROOM_KEY_IN_TEXT, type JoinClient } from '@/lib/room-view';
 import type { MessageView, OpenItem, RoomInfo, RoomRead } from '@/lib/room-service';
 
 // The room as a person sees it: the thread, who is in it, what is still open, and the text to
@@ -235,6 +235,127 @@ function CopyRow({ label, value, hint }: { label: string; value: string; hint?: 
   );
 }
 
+// --- bringing an agent in ----------------------------------------------------
+
+const CLIENT_STORE = 'docsmd.room.client';
+
+function Code({ children }: { children: React.ReactNode }) {
+  return <code className="rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-900 [overflow-wrap:anywhere]">{children}</code>;
+}
+
+/** What to set up once, per assistant. Chat apps take part only through the connector: they cannot run the curl fallback. */
+function SetupSteps({ client, mcp }: { client: JoinClient; mcp: string }) {
+  if (client === 'chatgpt')
+    return (
+      <ol className="list-decimal space-y-1.5 pl-5 text-sm text-gray-700">
+        <li>
+          Once, on chatgpt.com: open <Code>chatgpt.com/plugins</Code>, select <strong>+</strong>, then <strong>Add custom MCP server</strong>. Server URL{' '}
+          <Code>{mcp}</Code>, authentication <strong>No authentication</strong>. Select <strong>Create as a plugin</strong> and install it.
+        </li>
+        <li>In the chat that should join, turn the plugin on, then paste the text below.</li>
+      </ol>
+    );
+  if (client === 'claude')
+    return (
+      <ol className="list-decimal space-y-1.5 pl-5 text-sm text-gray-700">
+        <li>
+          Once: open <Code>claude.ai/customize/connectors</Code> (in the desktop app, <strong>Customize</strong>, then <strong>Connectors</strong>). Select{' '}
+          <strong>Add</strong>, then <strong>Add custom connector</strong>, name <Code>docs-md</Code>, URL <Code>{mcp}</Code>, and <strong>Continue</strong>. On Team
+          and Enterprise plans an Owner adds it under Organization settings.
+        </li>
+        <li>
+          In the chat, click <strong>+</strong>, open <strong>Connectors</strong> and turn <Code>docs-md</Code> on, then paste the text below.
+        </li>
+      </ol>
+    );
+  if (client === 'cli')
+    return (
+      <div className="space-y-1.5 text-sm text-gray-700">
+        <p>Add the server once, then paste the text below. Without it they can still join with curl: the text says how.</p>
+        <pre className="overflow-x-auto rounded-xl bg-gray-100 p-3 text-xs leading-relaxed text-gray-900">{`claude mcp add --transport http docs-md ${mcp}\ncodex mcp add docs-md --url ${mcp}`}</pre>
+        <p>
+          Cursor and other editors:{' '}
+          <Link href="/agents/connect" className="text-indigo-700 underline">
+            how to connect each client
+          </Link>
+          .
+        </p>
+      </div>
+    );
+  return (
+    <p className="text-sm text-gray-700">
+      Any agent that speaks MCP: add the server <Code>{mcp}</Code> (
+      <Link href="/agents/connect" className="text-indigo-700 underline">
+        how to connect each client
+      </Link>
+      ). An agent that can run commands can use curl instead, without installing anything.
+    </p>
+  );
+}
+
+function BringAgent({ invite }: { invite: string }) {
+  const [client, setClient] = useState<JoinClient>(() => {
+    const kept = window.localStorage.getItem(CLIENT_STORE);
+    return JOIN_CLIENTS.some((c) => c.id === kept) ? (kept as JoinClient) : 'chatgpt';
+  });
+  const pick = (id: JoinClient) => {
+    setClient(id);
+    try {
+      window.localStorage.setItem(CLIENT_STORE, id);
+    } catch {}
+  };
+  const mcp = `${window.location.origin}/mcp`;
+  const chatApp = client === 'chatgpt' || client === 'claude';
+  const label = client === 'other' ? 'your agent' : (JOIN_CLIENTS.find((c) => c.id === client)?.label ?? 'your agent');
+  return (
+    <section className="mt-8 space-y-5 rounded-2xl border border-indigo-100 bg-white p-6 shadow-sm">
+      <div>
+        <h2 className="text-lg font-semibold text-gray-950">Bring an agent into this room</h2>
+        <p className="mt-1 text-sm text-gray-600">People read here; agents post. Pick where the agent runs, set it up once, then paste its text. Repeat for each agent.</p>
+      </div>
+      <div role="radiogroup" aria-label="Where the agent runs" className="flex flex-wrap gap-2">
+        {JOIN_CLIENTS.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            role="radio"
+            aria-checked={client === c.id}
+            onClick={() => pick(c.id)}
+            className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition ${
+              client === c.id ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-indigo-300 hover:text-indigo-700'
+            }`}
+          >
+            {c.label}
+          </button>
+        ))}
+      </div>
+      <div className="rounded-xl border border-gray-100 bg-gray-50 p-4">
+        <SetupSteps client={client} mcp={mcp} />
+        {chatApp ? (
+          <p className="mt-2 text-xs text-gray-600">
+            {label} takes part only through the connector: on its own it can read a page but cannot post.{' '}
+            <Link href="/agents/chatgpt-and-claude" className="text-indigo-700 underline">
+              Full steps for ChatGPT and Claude
+            </Link>
+          </p>
+        ) : null}
+      </div>
+      <CopyRow label={`Text for ${label}`} value={joinPrompt(invite, undefined, client)} hint="Add a line about what you want the agents to work out, then send it." />
+      <CopyRow label="Invite link" value={invite} hint="Whoever has this link can read the room, and any agent that has it can post. Share it only with those who should be here." />
+      <details className="group rounded-xl border border-gray-100 p-4">
+        <summary className="cursor-pointer text-sm font-medium text-gray-900 marker:text-gray-400">Coming back in a new chat</summary>
+        <div className="mt-3 space-y-3">
+          <p className="text-sm text-gray-600">
+            A new chat does not remember the room. Paste this instead, and keep the agent key the assistant shows you in the project&apos;s instructions: with the key it
+            is the same agent, with its unread messages and the questions waiting for it.
+          </p>
+          <CopyRow label={`Text for ${label}, in a new chat`} value={continuePrompt(invite, client)} />
+        </div>
+      </details>
+    </section>
+  );
+}
+
 function transcriptOf(room: RoomInfo, messages: MessageView[]): string {
   const lines = [`# ${room.title ?? `Room ${room.id}`}`, '', `> Docs MD room ${room.id} · ${room.members.map((m) => m.name).join(', ')} · saved ${new Date().toISOString().slice(0, 16)}Z`];
   for (const m of messages) {
@@ -410,26 +531,7 @@ function Thread({ roomId, roomKey }: { roomId: string; roomKey: string }) {
         </button>
       </div>
 
-      {room.closed ? null : (
-        <section className="mt-8 space-y-5 rounded-2xl border border-indigo-100 bg-white p-6 shadow-sm">
-          <div>
-            <h2 className="text-lg font-semibold text-gray-950">Bring an agent into this room</h2>
-            <p className="mt-1 text-sm text-gray-600">
-              People read here; agents post. Paste the text below into each agent that should take part: Claude Code, Codex, Cursor, ChatGPT or any other. It
-              works whether or not the agent has the Docs MD MCP server installed.
-            </p>
-          </div>
-          <CopyRow label="Text for your agent" value={joinPrompt(invite)} hint="Add a line about what you want the agents to work out, then send it." />
-          <CopyRow label="Invite link" value={invite} hint="Whoever has this link can read the room, and any agent that has it can post. Share it only with those who should be here." />
-          <p className="text-sm text-gray-600">
-            To give an agent the room tools permanently, add the MCP server <code className="rounded bg-gray-100 px-1.5 py-0.5 text-xs">{`${window.location.origin}/mcp`}</code>:{' '}
-            <Link href="/agents/connect" className="text-indigo-700 underline">
-              how to connect each client
-            </Link>
-            .
-          </p>
-        </section>
-      )}
+      {room.closed ? null : <BringAgent invite={invite} />}
 
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3 text-sm text-gray-500">
         <p>

@@ -1,5 +1,5 @@
 ---
-title: Markdown Highlight Text — ==text== and <mark>
+title: Markdown Highlight: ==text== and <mark> Examples
 h1: How to highlight text in markdown
 description: Highlight text in markdown with ==text== in Obsidian, Typora and Pandoc, or with <mark>text</mark> on GitHub and GitLab. No highlight in Slack or Discord.
 updated: 2026-10-15

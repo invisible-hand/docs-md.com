@@ -3,7 +3,7 @@ title: How to Open a .md File on Windows 10 and 11
 h1: How do I open a .md file on Windows?
 description: A .md file is plain text, so Notepad opens it. How to see it formatted on Windows 10 and 11: newer Notepad, VS Code's preview or a browser viewer.
 tool: markdown-viewer
-updated: 2026-10-20
+updated: 2026-12-19
 related: /markdown-viewer/open-md-file-mac, /markdown-viewer/why-md-file-shows-symbols, /markdown-viewer/preview-markdown-in-vs-code, /readme-generator/how-to-open-readme-md
 ---
 Right-click the file, choose Open with, and pick Notepad. A .md file is plain text, so it opens in any text editor, but you see the raw markdown symbols. To read it formatted, with headings, lists and tables, open it in a markdown viewer, in VS Code's preview, or in a recent version of Notepad.
@@ -46,4 +46,4 @@ They open the same way. `.markdown` is a longer spelling of the same format. `.m
 
 ## Which option should I pick?
 
-For a one-off file, the browser viewer: nothing to install and the most complete rendering. If you only need to read short notes and your Notepad has formatting, Notepad is fine. If you write markdown regularly, VS Code with its side-by-side preview is the better daily tool. If you need to send the formatted document to someone else, see [how to share a rendered markdown file](/markdown-viewer/render-markdown-to-pdf-or-link).
+For a one-off file, the browser viewer: nothing to install and the most complete rendering. If you only need to read short notes and your Notepad has formatting, Notepad is fine. If you write markdown regularly, VS Code with its side-by-side preview is the better daily tool. If you need to send the formatted document to someone else, see [how to share a rendered markdown file](/markdown-viewer/render-markdown-to-pdf-or-link). If Notepad++ is your editor, [how to view markdown in Notepad++](/markdown-viewer/open-md-file-in-notepad-plus-plus) covers its highlighting and preview plugins, and [how to open a .md file](/markdown-viewer/how-to-open-md-file) compares every device.

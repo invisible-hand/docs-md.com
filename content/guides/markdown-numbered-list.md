@@ -1,5 +1,5 @@
 ---
-title: Markdown Numbered List — Start, Restart, Nest
+title: Markdown Numbered List (Ordered List) Syntax
 h1: How to make a numbered list in markdown
 description: Make a numbered list in markdown with 1. 2. 3. or just 1. 1. 1. — renderers auto-number. Start at any number, continue after a paragraph, nested numbering.
 updated: 2026-10-15

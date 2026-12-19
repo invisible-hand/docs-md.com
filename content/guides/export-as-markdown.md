@@ -1,8 +1,8 @@
 ---
-title: Export as Markdown — Meaning and What to Do
+title: Copy, Export or Download as Markdown: Meaning
 h1: What does "Export as Markdown" or "Copy as Markdown" mean?
-description: Export as Markdown saves a document as plain text (.md) with its formatting written as Markdown symbols. Where it appears and what to do with the file.
-updated: 2026-11-03
+description: "Export", "Copy" or "Download as Markdown" gives you plain .md text, with # and ** standing for the formatting. What each means and what to do next.
+updated: 2026-12-19
 related: markdown-table, markdown-image, markdown-link, markdown-code-block, markdown-headings
 ---
 "Export as Markdown" saves a document as a plain-text file, usually with the `.md` extension, in which the formatting is written out as Markdown symbols instead of being stored in a proprietary format. A heading becomes a line starting with `#`, bold text is wrapped in `**`, a bulleted list is lines starting with `-`, and a link is `[text](url)`. "Copy as Markdown" does the same thing to the clipboard instead of a file. The result opens in any text editor, renders in any Markdown viewer, and can be pasted into GitHub, Obsidian, Notion, a static site or an AI chat without losing structure.
@@ -20,6 +20,8 @@ related: markdown-table, markdown-image, markdown-link, markdown-code-block, mar
 
 The example above is the entire content of a `.md` file. Nothing is hidden: what you see in a text editor is what the file contains, and a renderer such as the [markdown viewer](/markdown-viewer) turns it back into a heading, bold text, a list, a link and a quote.
 
+Looking for the other direction, a formatted PDF made from a `.md` file? See [how to export Markdown to PDF from VS Code](/markdown-to-pdf/vs-code-markdown-to-pdf), or drop the file into the [Markdown to PDF converter](/markdown-to-pdf).
+
 ## What does "Export as Markdown" mean?
 
 It means the app rewrites your document as Markdown text and gives you the text as a file. Three things follow from that. The file is **plain text**: no fonts, no page layout, no embedded images, just characters. The formatting is **visible as symbols** (`#`, `**`, `-`, `[ ]( )`, `` ` ``), which is why a `.md` file is readable even without a renderer. And the file is **portable**: every Markdown tool, every code host and every AI assistant reads it, which is the reason apps added the option in the first place. Notion's help describes its Markdown export as files you "can open as plain text with Markdown syntax"; Google's announcement of the same feature in Docs calls it a way to "enhance Docs' interoperability with other Markdown supporting tools". For the syntax itself, see [what Markdown is](/what-is-markdown) and the [markdown cheat sheet](/markdown-cheat-sheet).
@@ -28,6 +30,10 @@ It means the app rewrites your document as Markdown text and gives you the text 
 
 The same conversion, aimed at the clipboard. You select formatted text, choose Copy as Markdown, and the clipboard receives Markdown source such as `## Title` and `**bold**` rather than rich text. Pasting it into a plain-text field (a GitHub issue, a code editor, a chat box, a Markdown note) keeps the structure; pasting it into a rich-text editor shows the symbols literally unless that editor has its own "Paste from Markdown" command. Google Docs has both commands in the right-click menu once Markdown is enabled in Tools → Preferences. AI chat apps commonly place a copy button under each answer that copies Markdown, because the answer was generated as Markdown; the exact behaviour differs by app and version, so paste into a plain-text field once to see what you get.
 
+
+## What does "Download as Markdown" mean?
+
+The same conversion as Export as Markdown, under a different menu name: the app writes the document as Markdown and your browser saves it as a `.md` file. In Google Docs it is **File**, then **Download**, then **Markdown (.md)**, which saves the whole document; Google's help page [Use Markdown in Google Docs](https://support.google.com/docs/answer/12014036) describes it. The downloaded file is plain text, so open it in any text editor to see the symbols, or in the [markdown viewer](/markdown-viewer) to see it formatted.
 ## Where does the Export as Markdown option appear?
 
 In most writing and note apps, under Export, Download or Share. The rows below are the ones whose vendor documentation describes the option:

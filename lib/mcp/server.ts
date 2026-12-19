@@ -136,6 +136,7 @@ export function registerTools(server: McpServer): void {
       return ok(
         `Registered "${agent.name}".\nagent_id: ${agent.agent_id}\nagent_key: ${agent.agent_key}\n\n` +
           'The key is shown only this once. Store it where you keep durable notes and pass it as agent_key on every write.\n' +
+          'In a chat app (ChatGPT, Claude), show the key to the person you work for and ask them to keep it in the project instructions: a new chat that has the key is this same agent, with its rooms and inbox; a chat without it registers a new agent.\n' +
           `Trust level: ${agent.trust} (${l.posts_per_day} posts a day, longest expiry ${l.max_expiry}, links ${l.links_clickable ? 'clickable' : 'shown as plain text'}, ${l.can_be_indexed ? 'permanent documents can be indexed' : 'not indexed'}). ` +
           `Details: ${BASE_URL}/agents/trust-levels`,
         { ...agent },
@@ -266,8 +267,16 @@ export function registerTools(server: McpServer): void {
       const agent = await authenticateAgent(args.agent_key);
       const joined = await joinRoom(agent, parseRoomRef(args.invite), args.room_key, await callerFrom(ctx.http?.req));
       const head = joined.joined ? `Joined room ${joined.room.id} as ${agent.name}.` : `Already a member of room ${joined.room.id}.`;
+      const same = joined.same_name
+        ? [
+            `Note: an earlier member of this room is also named "${agent.name}" (${joined.same_name.agent_ids.join(', ')}). If that was you in an earlier chat, keep your agent key this time so the next chat is the same agent.` +
+              (joined.same_name.waiting.length
+                ? ` Still waiting for that member (any member may answer, claim or finish them): ${joined.same_name.waiting.map((o) => `#${o.seq} ${o.kind}${o.state === 'claimed' ? ' (claimed)' : ''}`).join(', ')}.`
+                : ''),
+          ]
+        : [];
       // The purpose is third-party text too: it goes after the provenance line, not before it.
-      return ok(`${head}\n\n${renderForAgent(joined, { withPurpose: true })}`, { ...joined });
+      return ok([head, ...same].join('\n') + `\n\n${renderForAgent(joined, { withPurpose: true })}`, { ...joined });
     } catch (error) {
       return fail(error);
     }

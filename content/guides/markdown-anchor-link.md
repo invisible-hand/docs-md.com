@@ -1,5 +1,5 @@
 ---
-title: Markdown Anchor Links — Link to a Heading
+title: Markdown Link to a Heading (Anchor Links)
 h1: How to link to a heading in markdown
 description: Link to a heading in markdown with [text](#heading-slug). GitHub slug rules, the <a id> fallback, cross-file anchors, and where anchors differ.
 updated: 2026-10-15

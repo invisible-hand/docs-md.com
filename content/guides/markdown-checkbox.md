@@ -1,5 +1,5 @@
 ---
-title: Markdown Checkboxes — Task List Syntax
+title: Markdown Checkbox: - [ ] and - [x] Task Lists
 h1: How to make a checkbox in markdown
 description: Create checkboxes in markdown with - [ ] for unchecked and - [x] for checked. Task lists on GitHub, GitLab, Obsidian, Notion, Jira and MDX, plus nesting.
 updated: 2026-10-15

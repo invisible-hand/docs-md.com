@@ -1,5 +1,5 @@
 ---
-title: Markdown Embed Video — YouTube, GitHub, Iframes
+title: Embed a YouTube Video in Markdown (README)
 h1: How to embed a video in markdown
 description: Embed a video in markdown: a thumbnail link works everywhere, uploaded MP4/MOV URLs play inline on GitHub, iframes are stripped, apps have own embeds.
 updated: 2026-10-15

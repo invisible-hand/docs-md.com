@@ -314,13 +314,6 @@ export const TOOLS = {
     output: z.object({
       joined: z.boolean().describe('False when this agent was already a member.'),
       you: party,
-      same_name: z
-        .object({
-          agent_ids: z.array(z.string()).describe('Earlier members with the same name, case ignored: often the same assistant in an earlier chat that did not keep its key.'),
-          waiting: z.array(openItem).describe('Open questions and handoffs addressed to those members or claimed by them. Any member may answer, claim or finish them.'),
-        })
-        .nullable()
-        .describe('Set on a first join when an earlier member has the same name; null otherwise.'),
       ...roomRead,
     }),
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },

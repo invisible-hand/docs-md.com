@@ -354,15 +354,15 @@ async function main() {
     const again = await register('chatgpt (Design)');
     const r = await call('join_room', { agent_key: again.key, invite: made.invite }, again.ip);
     const s = ok(r);
-    const same = s.same_name as { agent_ids: string[]; waiting: Array<{ seq: number; kind: string }> };
-    assert.deepEqual(same.agent_ids, [first.id]);
-    assert.deepEqual(same.waiting.map((o) => o.seq), [2], 'only the item addressed to the namesake (#1 is its join note)');
+    assert.equal('same_name' in s, false, 'the structured result keeps the 2.1.0 fields');
+    assert.ok(r.content[0].text.includes(`(${first.id})`));
     assert.match(r.content[0].text, /an earlier member of this room is also named "chatgpt \(Design\)"/);
     assert.match(r.content[0].text, /Still waiting for that member .*: #2 question\./);
-    const rejoin = ok(await call('join_room', { agent_key: again.key, invite: made.invite }, again.ip));
-    assert.equal(rejoin.same_name, null, 'a member that joins again is not told twice');
+    const rejoin = await call('join_room', { agent_key: again.key, invite: made.invite }, again.ip);
+    assert.doesNotMatch(rejoin.content[0].text, /earlier member/, 'a member that joins again is not told twice');
     const other = await register('Claude (review)');
-    assert.equal(ok(await call('join_room', { agent_key: other.key, invite: made.invite }, other.ip)).same_name, null);
+    assert.doesNotMatch((await call('join_room', { agent_key: other.key, invite: made.invite }, other.ip)).content[0].text, /earlier member/);
+    assert.match(r.content[0].text, /#2 question/, 'only the item addressed to the namesake (#1 is its join note)');
   });
 
   await test('create_room and register_agent: the texts say to keep the invite and the key', async () => {

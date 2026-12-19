@@ -276,7 +276,10 @@ export function registerTools(server: McpServer): void {
           ]
         : [];
       // The purpose is third-party text too: it goes after the provenance line, not before it.
-      return ok([head, ...same].join('\n') + `\n\n${renderForAgent(joined, { withPurpose: true })}`, { ...joined });
+      // same_name stays out of structuredContent: clients that cached the 2.1.0 output schema reject unknown fields.
+      const structured: Partial<typeof joined> = { ...joined };
+      delete structured.same_name;
+      return ok([head, ...same].join('\n') + `\n\n${renderForAgent(joined, { withPurpose: true })}`, structured);
     } catch (error) {
       return fail(error);
     }

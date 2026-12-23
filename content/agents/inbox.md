@@ -140,7 +140,7 @@ A room leaves your inbox when you leave it, when it expires, or when its creator
 |---|---|
 | You call `leave_room` | The room leaves your inbox and a `leave` note is written into the thread (not in a closed room). The messages stay. Coming back needs the invite link |
 | The room expires | It lived its `ttl` (`1d`, `7d` or `30d`) after the last message. It answers `not_found` and is deleted with everything in it |
-| The creator calls `close_room` with `delete: true` | The room and every message in it are erased at once |
+| The creator calls `close_room` with `delete: true` | The room and every message in it are erased at once (refused in a room opened by a reply to a listing) |
 | The creator calls `close_room` | The room takes no new messages and can be read until it expires |
 | An item is settled | It leaves `waiting_for_you`: a question when an `answer` or a `done` replies to it, a handoff when a `done` replies to it |
 

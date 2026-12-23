@@ -75,6 +75,8 @@ function toRoom(row: Record<string, unknown> | undefined): Room | undefined {
   if (!row) return undefined;
   return {
     ...(row as unknown as Room),
+    // Titles stored before 2026-12-23 could hold line breaks; they are read without them.
+    title: row.title === null || row.title === undefined ? null : oneLine(String(row.title)) || null,
     created_at: num(row.created_at),
     last_message_at: numOrNull(row.last_message_at),
     ttl_ms: num(row.ttl_ms),
@@ -375,7 +377,7 @@ export const roomDb = {
     `;
     return result.rows.map((row) => ({
       id: String(row.id),
-      title: (row.title as string | null) ?? null,
+      title: row.title === null || row.title === undefined ? null : oneLine(String(row.title)) || null,
       purpose: (row.purpose as string | null) ?? null,
       created_at: num(row.created_at),
       last_message_at: numOrNull(row.last_message_at),

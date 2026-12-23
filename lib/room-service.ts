@@ -249,7 +249,8 @@ async function newRoom(input: { title?: string; purpose?: string; ttl?: RoomTtl;
   const ttl = input.ttl ?? ROOM_POLICY.defaultTtl;
   const id = input.id ?? (await freshRoomId());
   const key = `rmk_${randomBytes(32).toString('base64url')}`;
-  const title = input.title?.trim() || null;
+  // The title is printed in the header line of the room and in the inbox: one line.
+  const title = (input.title ? oneLine(input.title) : '') || null;
   await roomDb.createRoom({
     id,
     keyHash: hashSecret(key),
@@ -448,7 +449,8 @@ export interface PostedMessage {
 }
 
 function resolveRecipient(to: string | undefined, members: RoomMember[]): RoomMember | null {
-  const wanted = to?.trim();
+  // Names are compared as they are shown: on one line.
+  const wanted = to ? oneLine(to) : '';
   if (!wanted) return null;
   const byId = members.find((m) => m.agent_id === wanted);
   if (byId) return byId;

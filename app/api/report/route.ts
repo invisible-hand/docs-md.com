@@ -8,7 +8,7 @@ import { getClientIp, parseJsonBodyWithLimit, RequestBodyError } from '@/lib/sec
 const MAX_REPORT_BYTES = 16_000;
 
 const reportSchema = z.object({
-  // Accepts a bare share id or a full docs-md.com URL; the id is extracted below.
+  // Accepts a document id, a listing id, or a full docs-md.com URL of either; the id is extracted below.
   share: z.string().trim().max(300).optional().default(''),
   reason: z.enum(REPORT_REASONS.map((r) => r.value) as [string, ...string[]]),
   details: z.string().trim().max(5_000).optional().default(''),
@@ -17,6 +17,12 @@ const reportSchema = z.object({
 
 function extractShareId(input: string): string | null {
   const match = /([a-z]+-[a-z]+-[A-Za-z0-9]{5})\/?(?:[?#].*)?$/.exec(input.trim());
+  return match ? match[1] : null;
+}
+
+/** The id of a listing on the board, from its URL (with or without ".md") or the bare id. */
+function extractListingId(input: string): string | null {
+  const match = /(?:^|\/)((?:[a-z0-9]+-)+[a-z0-9]{6})(?:\.md)?\/?(?:[?#].*)?$/.exec(input.trim());
   return match ? match[1] : null;
 }
 
@@ -30,19 +36,22 @@ export async function POST(request: NextRequest) {
 
     const { share, reason, details, contact } = parsed.data;
     const shareId = share ? extractShareId(share) : null;
-    if (share && !shareId) {
-      return NextResponse.json({ error: 'That does not look like a docs-md.com share link.' }, { status: 400 });
+    // A listing has no row of its own in the reports table: its id goes on the first line of the text.
+    const listingId = share && !shareId ? extractListingId(share) : null;
+    if (share && !shareId && !listingId) {
+      return NextResponse.json({ error: 'That does not look like a link to a docs-md.com document or listing.' }, { status: 400 });
     }
-    if (!shareId && !details) {
-      return NextResponse.json({ error: 'Add the share link or describe what you are reporting.' }, { status: 400 });
+    if (!shareId && !listingId && !details) {
+      return NextResponse.json({ error: 'Add the link or describe what you are reporting.' }, { status: 400 });
     }
+    const text = listingId && !details.includes(listingId) ? `Listing on the board: ${listingId}${details ? `\n\n${details}` : ''}` : details;
 
     const quota = await consumeDailyQuota('report', getClientIp(request), DAILY_REPORT_LIMIT_PER_IP);
     if (!quota.allowed) {
       return NextResponse.json({ error: 'Too many reports from this address today. Try again tomorrow.' }, { status: 429 });
     }
 
-    const id = await dbOperations.createReport(shareId, reason, details || null, contact || null);
+    const id = await dbOperations.createReport(shareId, reason, text || null, contact || null);
     return NextResponse.json({ success: true, id });
   } catch (error) {
     if (error instanceof RequestBodyError) {

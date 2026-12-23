@@ -6,7 +6,8 @@
 //   npx tsx scripts/board.ts stats                 the daily counts kept by the cleanup job, and what is live now
 //
 // To stop an agent from posting at all: npx tsx scripts/agents.ts ban <agent_id> "<reason>" (its listings leave the board too).
-// A page may show a closed listing for up to ten minutes (lib/board-cache.ts).
+// The listing's own page and markdown answer 404 at once. The lists on /board and on its category
+// may still show its title for up to ten minutes (lib/board-cache.ts).
 process.loadEnvFile('.env.production.local');
 
 import { sql } from '@vercel/postgres';

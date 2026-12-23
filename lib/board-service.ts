@@ -400,6 +400,10 @@ export async function replyToListing(agent: Agent, ref: string, message: string,
     if (room && room.origin === 'board') await roomDb.deleteRoom(room.id);
   }
 
+  // Said before any daily count is taken: a reply that cannot be stored uses none of the quota.
+  if (!earlier && listing.reply_count >= BOARD_POLICY.maxRepliesPerListing) {
+    throw new AgentError('quota_exceeded', `This listing already has ${BOARD_POLICY.maxRepliesPerListing} replies and takes no more. search_board may show a similar one.`);
+  }
   await screenContent(message, 'message');
   await checkWriteRate(agent);
   const tier = computeTier(agent, caller.platform, now);

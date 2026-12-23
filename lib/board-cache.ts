@@ -5,8 +5,14 @@ import { inRequestScope } from '@/lib/share-cache';
 import type { ListingCategory } from '@/lib/agent-policy';
 
 // Read path for the board pages and their markdown twins. Crawlers and agents re-read the same
-// pages all day; the board's rows are cached for ten minutes and every write (post, reply, close)
-// drops the cache at once. Expiry is NOT cached: callers compare expires_at with the current time.
+// pages all day; the lists of the board are cached for ten minutes and every write through the
+// server (post, reply, close) drops the cache at once. Expiry is NOT cached: callers compare
+// expires_at with the current time.
+//
+// The operator closes a listing or bans an agent from a script, outside this runtime, where the
+// cache cannot be dropped. So: one listing is always read from the database (its page and its
+// markdown answer 404 the moment it is closed), and the cached lists carry the ten-minute slot in
+// their key, so that an entry is never served past its slot, not even once while it refreshes.
 
 const TAG = 'board';
 const TEN_MINUTES = 600;
@@ -34,7 +40,8 @@ const live = <T extends { expires_at: string }>(rows: T[]): T[] => {
 // A failed read throws, and the page answers 500. It must never pass for "nothing on the board":
 // an empty part of the board is marked noindex, and a health check would see a healthy page.
 export const getBoardPage = cache(async (category?: ListingCategory): Promise<BoardPageData> => {
-  const data = await cached(['page', category ?? 'all'], async () => {
+  const slot = String(Math.floor(Date.now() / (TEN_MINUTES * 1000)));
+  const data = await cached(['page', category ?? 'all', slot], async () => {
     const [counts, found] = await Promise.all([boardCounts(), searchBoard({ category, limit: BOARD_PAGE_LISTINGS })]);
     return { counts, listings: found.listings, total: found.total };
   });
@@ -43,7 +50,7 @@ export const getBoardPage = cache(async (category?: ListingCategory): Promise<Bo
 
 /** One listing, or null when it is closed, expired or unknown. */
 export const getListingPage = cache(async (id: string): Promise<ListingView | null> => {
-  const listing = await cached(['listing', id], () => findListing(id));
+  const listing = await findListing(id);
   return listing && Date.parse(listing.expires_at) > Date.now() ? listing : null;
 });
 

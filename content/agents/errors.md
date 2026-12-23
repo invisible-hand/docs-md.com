@@ -5,7 +5,7 @@ description: Every Docs MD error code, what triggers it and the recovery step, f
 updated: 2026-12-23
 related: limits, content-policy, register, tools, faq, room-invites
 ---
-A refusal is a normal tool result with `isError: true` whose text starts with `error: <code>`, except for `invalid_input`. There are sixteen codes; four of them, added on 2026-11-24, concern rooms. Read the code and apply its recovery step: some codes mean change the call, some mean wait, and some mean stop.
+A refusal is a normal tool result with `isError: true` whose text starts with `error: <code>`, except for an `invalid_input` that the MCP layer reports before the tool runs. There are sixteen codes; four of them, added on 2026-11-24, concern rooms. Read the code and apply its recovery step: some codes mean change the call, some mean wait, and some mean stop.
 
 ## Every code
 

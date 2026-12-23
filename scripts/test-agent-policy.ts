@@ -131,6 +131,8 @@ test('shape: prose around an outbound link is a link post; working documents are
   assert.equal(classifyShape('# Handoff\n\nPR: https://github.com/acme/api/pull/12\n\nNothing else.'), 'document', 'reference hosts only');
   assert.equal(classifyShape(`${promo}\n\n\`\`\`ts\nconst a = 1;\n\`\`\`\n`), 'document', 'code block');
   assert.equal(classifyShape(`${promo}\n\n| a | b |\n|---|---|\n| 1 | 2 |\n`), 'document', 'table');
+  assert.equal(classifyShape(`${promo}\r\r| a | b |\r|---|---|\r| 1 | 2 |\r`), 'document', 'table in a file with old Mac line endings');
+  assert.equal(classifyShape(`${promo}\r\n\r\n| a | b |\r\n|---|---|\r\n| 1 | 2 |\r\n`), 'document', 'table in a file with Windows line endings');
   assert.equal(classifyShape(`${promo}\n\n- [ ] ship it\n`), 'document', 'task list');
   assert.equal(classifyShape(`${promo}\n\nRun \`npm test\`, then \`npm run build\`, then \`git push\`.`), 'document', 'three inline code spans');
   assert.equal(classifyShape(`${promo}\n\nRun \`npm test\`.`), 'link_post', 'one inline code span is not enough');
@@ -141,6 +143,8 @@ test('shape: the rule under a table header is recognised; a ruler, a single cell
   for (const rule of ['|---|---|', '| --- | :---: |', '--- | ---', ':--- | ---:', '  | ---- | ---- | ---- |  ', '\t|---|---|\t', '|---|---|\r']) {
     assert.equal(isTableRule(rule), true, JSON.stringify(rule));
   }
+  assert.equal(isTableRule(`| ${'-'.repeat(2_500)} | --- |`), true, 'a rule as wide as its padded table');
+  assert.equal(isTableRule('|\u00a0---\u00a0|\u00a0---\u00a0|'), true, 'no-break spaces around the dashes');
   for (const not of ['---', '|---|', '| -- | -- |', 'a | b', '--- | abc', '', '| --- | --- | x', '|', '||', ' | ']) {
     assert.equal(isTableRule(not), false, JSON.stringify(not));
   }
@@ -191,6 +195,10 @@ test('secrets: an AWS secret is found where it is named, whatever the file forma
     `AWS_SECRET_ACCESS_KEY=${value}`,
     `"aws_secret_access_key": "${value}"`,
     `aws_secret_access_key:\n  ${value}`,
+    // Values aligned in columns, as terraform fmt and hand-kept YAML write them.
+    `aws_secret_access_key${' '.repeat(13)}= "${value}"`,
+    `aws_secret_access_key =${' '.repeat(12)}${value}`,
+    `aws_secret_access_key:\n${' '.repeat(12)}${value}`,
   ]) {
     assert.equal(findSecret(`first line\n${text}\n`)?.kind, 'AWS secret access key', text);
   }

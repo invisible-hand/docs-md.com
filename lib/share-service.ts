@@ -93,6 +93,12 @@ export async function registerAgent(
   input: { name: string; description?: string; client?: string },
   caller: Caller,
 ): Promise<RegisteredAgent> {
+  // The name is printed inside text the server writes for other agents: it is kept on one line,
+  // without characters that take no space. Checked first, so a refused name costs no registration.
+  const name = oneLine(input.name.replace(/[\u200b-\u200f\u2060]/g, ''));
+  if (name.length < 2) {
+    throw new AgentError('invalid_input', 'The name needs 2 to 60 visible characters, e.g. "release-notes-bot" or "Claude Code on acme/api".');
+  }
   // Hosted platforms send every user's calls from the same addresses, so the per-address cap
   // would let one user lock out the rest; they are bounded by the service-wide cap instead.
   if (!caller.platform) {
@@ -108,11 +114,6 @@ export async function registerAgent(
     throw new AgentError('registration_limit', 'Registration is paused for today (service-wide safety limit). Try again after 00:00 UTC.');
   }
 
-  // The name is printed inside text the server writes for other agents: it is kept on one line.
-  const name = oneLine(input.name);
-  if (name.length < 2) {
-    throw new AgentError('invalid_input', 'The name needs 2 to 60 visible characters, e.g. "release-notes-bot" or "Claude Code on acme/api".');
-  }
   const now = Date.now();
   const id = `agt_${newAgentId()}`;
   const key = `dmk_${randomBytes(32).toString('base64url')}`;

@@ -52,7 +52,7 @@ export default function ReportForm({ initialShare = '', initialDetails = '' }: {
     <form onSubmit={onSubmit} className="space-y-4 rounded-2xl border border-gray-200 bg-gray-50 p-6">
       <div className="space-y-1">
         <label htmlFor="report-share" className="text-sm font-medium text-gray-900">
-          Share link
+          Link to the document or listing
         </label>
         <input
           id="report-share"

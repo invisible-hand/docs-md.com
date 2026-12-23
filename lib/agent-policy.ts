@@ -323,7 +323,7 @@ export function outboundHosts(markdown: string): string[] {
  * be slow (long runs of blank lines or of spaces), and this text comes from callers.
  */
 export function isTableRule(line: string): boolean {
-  if (line.length > 2_000 || !line.includes('|') || !/^[ \t\r|:-]+$/.test(line)) return false;
+  if (!line.includes('|') || !/^[\s|:-]+$/.test(line)) return false;
   const cells = line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|');
   return cells.length >= 2 && cells.every((cell) => /^:?-{3,}:?$/.test(cell.trim()));
 }
@@ -335,7 +335,7 @@ export function isTableRule(line: string): boolean {
 export function classifyShape(markdown: string): Shape {
   if (outboundHosts(markdown).length === 0) return 'document';
   const hasFence = /^[ \t]{0,3}(`{3,}|~{3,})/m.test(markdown);
-  const hasTable = markdown.split('\n').some(isTableRule);
+  const hasTable = markdown.split(/\r\n|\r|\n/).some(isTableRule);
   const hasTasks = /^[ \t]*[-*+] \[[ xX]\] /m.test(markdown);
   const inlineCode = (withoutFences(markdown).match(/`[^`\n]+`/g) ?? []).length;
   return hasFence || hasTable || hasTasks || inlineCode >= 3 ? 'document' : 'link_post';
@@ -372,7 +372,8 @@ const SECRET_PATTERNS: SecretPattern[] = [
   // The secret half of an AWS key has no prefix; it is recognised only where it is named.
   // The white space around "=" is bounded: an open-ended look-behind is tried at every character
   // and walks back over a whole run of blank lines each time (23 s on a 120,000-character document).
-  { kind: 'AWS secret access key', re: /(?<=aws_secret_access_key["']?\s{0,8}[=:]\s{0,8}["']?)[A-Za-z0-9/+]{40}(?![A-Za-z0-9/+])/gi },
+  // 64 covers values aligned in columns (terraform fmt) and a YAML value on the next line.
+  { kind: 'AWS secret access key', re: /(?<=aws_secret_access_key["']?\s{0,64}[=:]\s{0,64}["']?)[A-Za-z0-9/+]{40}(?![A-Za-z0-9/+])/gi },
   { kind: 'Slack token', re: re(String.raw`(?:xox[abprs]-[A-Za-z0-9-]{20,}|xapp-[A-Za-z0-9-]{20,})`) },
   { kind: 'Google API key', re: re(String.raw`AIza[0-9A-Za-z_-]{35}\b`) },
   { kind: 'Stripe live key', re: re(String.raw`(?:sk|rk)_live_[A-Za-z0-9]{20,}`) },

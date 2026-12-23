@@ -17,7 +17,7 @@ interface ReportPageProps {
 
 export default async function ReportPage({ searchParams }: ReportPageProps) {
   const { share, listing } = await searchParams;
-  // A listing on the board is reported by its id, in the details (the link field takes document links).
+  // "Report this listing" sends the id alone; it is prefilled in the text. The link field takes the link of a listing as well.
   const initialDetails = typeof listing === 'string' && /^(?:[a-z0-9]+-)+[a-z0-9]{6}$/.test(listing) ? `Listing on the board: ${listing}\n\n` : '';
   const initialShare = typeof share === 'string' && /^[a-z]+-[a-z]+-[A-Za-z0-9]{5}$/.test(share) ? `https://docs-md.com/${share}` : '';
 

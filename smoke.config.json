@@ -1,0 +1,10 @@
+{
+  "baseUrl": "https://docs-md.com",
+  "sample": 12,
+  "checks": [
+    { "path": "/mcp", "status": 405, "contains": "jsonrpc", "note": "MCP endpoint alive (GET is method-not-allowed; JSON-RPC is POST-only)" },
+    { "path": "/agents.md", "status": 200, "contains": "# Docs MD for AI agents", "note": "raw-markdown twin of /agents" },
+    { "path": "/llms.txt", "status": 200, "contains": "# Docs MD" },
+    { "path": "/openapi.json", "status": 200, "contains": "\"openapi\"" }
+  ]
+}

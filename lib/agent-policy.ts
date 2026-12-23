@@ -275,10 +275,43 @@ const REFERENCE_HOSTS = [
   'localhost',
 ];
 
-function hostOf(url: string): string | null {
-  const m = /^https?:\/\/([^/\s?#:)\]>"'`]+)/i.exec(url);
-  if (!m) return null;
-  return m[1].toLowerCase().replace(/^www\./, '').replace(/\.+$/, '');
+// A host name has at most 253 characters; written with every character percent-encoded it has
+// three times that. Anything longer leads nowhere and is not read (reading it must stay cheap).
+const MAX_HOST_CHARS = 253;
+const MAX_WRITTEN_HOST_CHARS = 800;
+
+function withoutWwwAndDot(host: string): string {
+  let end = host.length;
+  while (end > 0 && host[end - 1] === '.') end--;
+  const trimmed = host.slice(0, end);
+  return trimmed.startsWith('www.') ? trimmed.slice(4) : trimmed;
+}
+
+/**
+ * The host a URL leads to, read the way a browser reads it: what follows "user@", without the
+ * port, in lower case and in its ASCII form, without "www." and a closing dot. Punctuation after
+ * the host ("https://shop.example, today") ends it, as it does when the address becomes a link.
+ * `written` is the same host in the characters of the text, for a list that holds names as typed.
+ * Null when there is no host, or when it is longer than a host name can be.
+ */
+function hostForms(url: string): { host: string; written: string } | null {
+  const scheme = /^https?:\/\//i.exec(url);
+  if (!scheme) return null;
+  const rest = url.slice(scheme[0].length);
+  const cut = rest.search(/[/?#\\]/);
+  const authority = cut === -1 ? rest : rest.slice(0, cut);
+  // Letters, digits and marks of any script, the dot and its full-width forms, "-" and "%".
+  const run = /^[\p{L}\p{N}\p{M}.\-%\u3002\uff0e\uff61]*/u.exec(authority.slice(authority.lastIndexOf('@') + 1))?.[0] ?? '';
+  if (run.length === 0 || run.length > MAX_WRITTEN_HOST_CHARS) return null;
+  const written = withoutWwwAndDot(run.toLowerCase());
+  let host = written;
+  try {
+    host = withoutWwwAndDot(new URL(`http://${run}`).hostname);
+  } catch {
+    // Not a host a browser would open; it is kept as written.
+  }
+  if (host.length === 0 || host.length > MAX_HOST_CHARS) return null;
+  return { host, written: written.length > 0 && written.length <= MAX_HOST_CHARS ? written : host };
 }
 
 function isReferenceHost(host: string): boolean {
@@ -305,11 +338,13 @@ function withoutFences(markdown: string): string {
   return out.join('\n');
 }
 
-function hostsIn(text: string): string[] {
+function hostsIn(text: string, asWritten = false): string[] {
   const hosts = new Set<string>();
   for (const m of text.matchAll(/https?:\/\/[^\s<>"'`)\]]+/gi)) {
-    const host = hostOf(m[0]);
-    if (host && host.includes('.')) hosts.add(host);
+    const forms = hostForms(m[0]);
+    if (!forms) continue;
+    if (forms.host.includes('.')) hosts.add(forms.host);
+    if (asWritten && forms.written.includes('.')) hosts.add(forms.written);
   }
   return [...hosts];
 }
@@ -322,10 +357,11 @@ export function linkedHosts(markdown: string): string[] {
 /**
  * Every distinct host named anywhere in the text, code blocks included. The blocklist is checked
  * against these: where a code block starts and ends is a renderer's reading of the text, and an
- * address on the blocklist is refused wherever it stands.
+ * address on the blocklist is refused wherever it stands. A host in another script is listed in
+ * its ASCII form and as it is written.
  */
 export function namedHosts(markdown: string): string[] {
-  return hostsIn(markdown);
+  return hostsIn(markdown, true);
 }
 
 /** Linked hosts that are not reference hosts. */

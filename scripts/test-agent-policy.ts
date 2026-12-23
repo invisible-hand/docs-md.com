@@ -134,6 +134,58 @@ test('hosts: fences are skipped, www is dropped, reference hosts do not count as
   assert.deepEqual(namedHosts('```\nx\n``` not a closing fence\n```\n[shop](https://after.example-shop.com/)\n'), ['after.example-shop.com']);
 });
 
+test('hosts: a URL is read as a browser reads it (user, port, punctuation, other scripts, encoded forms)', () => {
+  const host = (text: string) => namedHosts(text);
+  for (const text of [
+    'Buy at https://spam-root.test, today',
+    '**https://spam-root.test**',
+    'https://spam-root.test!',
+    'https://spam-root.test.',
+    'https://spam-root.test:8443/x',
+    '[shop](https://github.com@spam-root.test/x)',
+    'https://a:b@spam-root.test/x',
+    'https://github.com:443@spam-root.test',
+    'HTTPS://WWW.Spam-Root.TEST/x',
+    `https://spam-root.test${','.repeat(400)}`,
+    `https://${'a'.repeat(3_000)}@spam-root.test/`,
+  ]) {
+    assert.deepEqual(host(text), ['spam-root.test'], text.slice(0, 80));
+  }
+  // Encoded and full-width forms are read as the browser reads them (the written form is listed beside it).
+  for (const text of ['https://spam%2Droot.test/x', 'https://spam-root\u3002test/x', 'https://\uff53pam-root.test/x']) {
+    assert.ok(host(text).includes('spam-root.test'), `${text}: ${host(text).join(' ')}`);
+  }
+  // What stands before the first "/" decides; a backslash is read as "/".
+  assert.deepEqual(host('https://github.com/@spam-root.test'), ['github.com']);
+  assert.deepEqual(host('https://github.com\\@spam-root.test'), ['github.com']);
+  // A host in another script: its ASCII form for a browser, its written form for the list.
+  assert.deepEqual(host('https://b\u00fccher.example/x').sort(), ['b\u00fccher.example', 'xn--bcher-kva.example']);
+  assert.deepEqual(linkedHosts('https://b\u00fccher.example/x'), ['xn--bcher-kva.example']);
+  // No host, or more characters than a host name can have: nothing is read.
+  for (const none of ['https://', 'https:///x', 'https://@', 'https://,', `https://${'a.'.repeat(500)}com`, 'https://nodot']) {
+    assert.deepEqual(host(none), [], none.slice(0, 40));
+  }
+});
+
+test('hosts: an address made to be slow is read quickly', () => {
+  for (const [name, text] of [
+    ['a host of dots', `https://a${'.'.repeat(119_990)}b`],
+    ['dots then a path', `https://a${'.'.repeat(119_000)}/x`],
+    ['labels by the thousand', `https://${'a.'.repeat(59_000)}com`],
+    ['a long user part', `https://${'@'.repeat(119_000)}shop.example`],
+    ['percent signs', `https://${'%'.repeat(119_000)}`],
+    ['many short addresses', 'https://a.b '.repeat(10_000)],
+    ['many addresses of dots', `https://a${'.'.repeat(700)}b `.repeat(160)],
+    ['schemes only', 'https://'.repeat(15_000)],
+  ] as const) {
+    const started = Date.now();
+    namedHosts(text);
+    linkedHosts(text);
+    classifyShape(text);
+    assert.ok(Date.now() - started < 500, `${name}: ${Date.now() - started} ms`);
+  }
+});
+
 test('names: invisible formatting characters are dropped, and two characters must be visible', () => {
   assert.equal(agentName('  release-notes-bot  '), 'release-notes-bot');
   assert.equal(agentName('Al\u200bice of the\u2060 archive'), 'Alice of the archive');

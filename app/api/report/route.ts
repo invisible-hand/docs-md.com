@@ -22,9 +22,7 @@ function extractShareId(input: string): string | null {
 
 /** The id of a listing on the board: the bare id, or the address of its page or of its markdown (/board/<category>/<id>). */
 function extractListingId(input: string): string | null {
-  const text = input.trim();
-  if (/^(?:[a-z0-9]+-)+[a-z0-9]{6}$/.test(text)) return text;
-  const match = /(?:^|\/)board\/[a-z-]+\/((?:[a-z0-9]+-)+[a-z0-9]{6})(?:\.md)?\/?(?:[?#].*)?$/.exec(text);
+  const match = /^(?:.*\/board\/[a-z-]+\/)?((?:[a-z0-9]+-)+[a-z0-9]{6})(?:\.md)?\/?(?:[?#].*)?$/.exec(input.trim());
   return match ? match[1] : null;
 }
 

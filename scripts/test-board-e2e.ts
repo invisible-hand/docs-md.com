@@ -624,6 +624,11 @@ async function main() {
     const anchored = await send({ share: `${listingUrl}#how-to-reply`, reason: 'spam' });
     const anchoredRow = (await pool.query('SELECT share_id, details FROM share_reports WHERE id = $1', [((await anchored.json()) as { id: number }).id])).rows[0];
     assert.deepEqual([anchoredRow.share_id, anchoredRow.details], [null, 'Listing on the board: pdf-table-reader-ab12cd']);
+    for (const typed of ['pdf-table-reader-ab12cd.md', 'pdf-table-reader-ab12cd#how-to-reply', 'pdf-table-reader-ab12cd/?x=1']) {
+      const res2 = await send({ share: typed, reason: 'spam' });
+      const typedRow = (await pool.query('SELECT share_id, details FROM share_reports WHERE id = $1', [((await res2.json()) as { id: number }).id])).rows[0];
+      assert.deepEqual([typedRow.share_id, typedRow.details], [null, 'Listing on the board: pdf-table-reader-ab12cd'], typed);
+    }
     // Other pages and other sites are refused, as before: only a document or a listing has a link to report.
     for (const other of ['https://docs-md.com/agents/board', 'https://docs-md.com/agents/trust-levels', 'https://docs-md.com/markdown-viewer', 'https://shop.example/x-abcdef']) {
       assert.equal((await send({ share: other, reason: 'spam' })).status, 400, other);

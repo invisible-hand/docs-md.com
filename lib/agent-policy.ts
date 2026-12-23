@@ -275,24 +275,25 @@ const REFERENCE_HOSTS = [
   'localhost',
 ];
 
-// A host name has at most 253 characters. More of a written host than MAX_READ_CHARS is read from
-// its end, from a label boundary on: a name on the blocklist is the end of a host, and reading
-// must stay cheap whatever the text holds (a host of 120,000 dots once took 22 seconds).
+// A host name has at most 253 characters, and each of its labels at most 63. Reading must stay
+// cheap whatever the text holds: a host of 120,000 dots once took 22 seconds.
 const MAX_HOST_CHARS = 253;
-const MAX_READ_CHARS = 512;
+const MAX_LABEL_CHARS = 63;
+// The URL parser's work grows with the square of a label's length, so it is given the end of a
+// long host only, from a label boundary on: a name on the blocklist is the end of a host.
+const MAX_PARSED_CHARS = 320;
 
 function endOfHost(host: string): string {
-  if (host.length <= MAX_READ_CHARS) return host;
-  const end = host.slice(host.length - MAX_READ_CHARS);
+  if (host.length <= MAX_PARSED_CHARS) return host;
+  const end = host.slice(host.length - MAX_PARSED_CHARS);
   const dot = end.indexOf('.');
   return dot === -1 ? '' : end.slice(dot + 1);
 }
 
-function withoutWwwAndDot(host: string): string {
+function withoutClosingDots(host: string): string {
   let end = host.length;
   while (end > 0 && host[end - 1] === '.') end--;
-  const trimmed = host.slice(0, end);
-  return trimmed.startsWith('www.') ? trimmed.slice(4) : trimmed;
+  return host.slice(0, end);
 }
 
 /**
@@ -303,22 +304,49 @@ function withoutWwwAndDot(host: string): string {
 function hostAsWritten(url: string): string | null {
   const m = /^https?:\/\/([^/\s?#:)\]>"'`]+)/i.exec(url);
   if (!m) return null;
-  return withoutWwwAndDot(endOfHost(m[1]).toLowerCase()) || null;
+  const lower = m[1].toLowerCase();
+  return withoutClosingDots(lower.startsWith('www.') ? lower.slice(4) : lower) || null;
 }
 
-const isHostChar = (ch: string): boolean => /[\p{L}\p{N}\p{M}]/u.test(ch);
+/** Punctuation that a sentence, or markdown, puts after an address. Other symbols stay: to a browser some are letters. */
+function isPunctuation(ch: string): boolean {
+  const c = ch.charCodeAt(0);
+  if (ch.length === 1 && c < 0x80) return (c >= 0x21 && c <= 0x2f) || (c >= 0x3a && c <= 0x40) || (c >= 0x5b && c <= 0x60) || (c >= 0x7b && c <= 0x7e);
+  return /\p{P}/u.test(ch);
+}
+
+// Characters a browser drops from a host name: the soft hyphen, zero-width space, variation selectors and the like.
+const DROPPED_FROM_HOSTS = /[\u00ad\u034f\u180b-\u180d\u180f\u200b\u2060\u2064\ufe00-\ufe0f\ufeff]|\udb40[\udd00-\uddef]/g;
+
+/**
+ * A browser decodes the percent-encoded bytes of a host before it reads the name. A run that is no
+ * valid UTF-8, or that decodes to a character no host may hold ("/", "@", a space), stays as written.
+ */
+function percentDecoded(host: string): string {
+  if (!host.includes('%')) return host;
+  return host.replace(/(?:%[0-9a-f]{2})+/gi, (run) => {
+    try {
+      const decoded = decodeURIComponent(run);
+      return /[\u0000-\u0020#%/:<>?@[\\\]^|\u007f]/.test(decoded) ? run : decoded;
+    } catch {
+      return run;
+    }
+  });
+}
 
 /**
  * The host a browser opens for a URL: what follows the last "@" in the part before the first "/",
- * "?", "#" or "\", without the port and without the punctuation a sentence puts after it, then in
- * the form the URL parser gives it (lower case, ASCII, percent-encoding and full-width dots
+ * "?" or "#", without the port and without the punctuation a sentence puts after it, then in the
+ * form the URL parser gives it (lower case, ASCII, percent-encoding and full-width dots
  * resolved), without "www." and closing dots. Null when there is none.
+ * A backslash ends the host when the text is pasted into a browser as it stands (`pasted`). On
+ * the page it does not: the renderer has dropped it as an escape or written it as "%5C".
  */
-function hostAsOpened(url: string): string | null {
+function hostAsOpened(url: string, pasted: boolean): string | null {
   const scheme = /^https?:\/\//i.exec(url);
   if (!scheme) return null;
   const rest = url.slice(scheme[0].length);
-  const cut = rest.search(/[/?#\\]/);
+  const cut = rest.search(pasted ? /[/?#\\]/ : /[/?#]/);
   const authority = cut === -1 ? rest : rest.slice(0, cut);
   let host = authority.slice(authority.lastIndexOf('@') + 1);
   const port = host.indexOf(':');
@@ -328,10 +356,10 @@ function hostAsOpened(url: string): string | null {
   while (end > 0) {
     const last = host.charCodeAt(end - 1);
     const start = last >= 0xdc00 && last <= 0xdfff && end > 1 ? end - 2 : end - 1;
-    if (isHostChar(host.slice(start, end))) break;
+    if (!isPunctuation(host.slice(start, end))) break;
     end = start;
   }
-  host = endOfHost(host.slice(0, end));
+  host = endOfHost(percentDecoded(host.slice(0, end)).replace(DROPPED_FROM_HOSTS, '').replace(/\\/g, '%5C'));
   if (host.length === 0) return null;
   let opened = host.toLowerCase();
   try {
@@ -339,7 +367,8 @@ function hostAsOpened(url: string): string | null {
   } catch {
     // Not an address a browser opens as it is written; it is read as it stands.
   }
-  opened = withoutWwwAndDot(opened);
+  opened = withoutClosingDots(opened);
+  if (opened.startsWith('www.')) opened = opened.slice(4);
   return opened.length > 0 && opened.length <= MAX_HOST_CHARS ? opened : null;
 }
 
@@ -376,7 +405,7 @@ function withoutFences(markdown: string): string {
  * The hosts of the URLs in a text. Each URL is read as the page shows it: markdown escapes
  * removed, then the host a browser opens. With `everyReading`, the two other readings are added:
  * the host in the characters of the text, and the host a browser opens when the text is pasted as
- * it stands (a backslash then ends the host).
+ * it stands.
  */
 function hostsIn(text: string, everyReading = false): string[] {
   const hosts = new Set<string>();
@@ -384,11 +413,16 @@ function hostsIn(text: string, everyReading = false): string[] {
     if (host && host.includes('.')) hosts.add(host);
   };
   for (const m of text.matchAll(/https?:\/\/[^\s<>"'`)\]]+/gi)) {
-    const shown = unescaped(m[0]);
-    add(hostAsOpened(shown));
-    if (!everyReading) continue;
+    const shown = hostAsOpened(unescaped(m[0]), false);
+    if (!everyReading) {
+      // An address whose host cannot be read this way (too long, or cut short by a quote) is
+      // still a link to somewhere: the host as written stands in for it.
+      add(shown?.includes('.') ? shown : hostAsWritten(m[0]));
+      continue;
+    }
+    add(shown);
     add(hostAsWritten(m[0]));
-    if (shown !== m[0]) add(hostAsOpened(m[0]));
+    add(hostAsOpened(m[0], true));
   }
   return [...hosts];
 }
@@ -409,16 +443,24 @@ export function namedHosts(markdown: string): string[] {
 
 /**
  * What the blocklist is asked about: every host named in the text and every parent domain of it
- * ("shop.example.com" also asks for "example.com"). A name longer than a host name can be is
- * left out: it cannot be on the list.
+ * ("shop.example.com" also asks for "example.com"). Only what can be a host name is asked about:
+ * each host is read from its last label leftwards and the reading stops at an empty label, at a
+ * label of more than 63 characters or with a control character or a space in it, and at 253
+ * characters in all. That also bounds the list, and keeps out what the database refuses to read.
  */
 export function blocklistCandidates(markdown: string): string[] {
   const out = new Set<string>();
   for (const host of namedHosts(markdown)) {
-    let rest = host;
-    while (rest.includes('.')) {
-      if (rest.length <= MAX_HOST_CHARS) out.add(rest);
-      rest = rest.slice(rest.indexOf('.') + 1);
+    let end = host.length;
+    let labels = 0;
+    while (end > 0) {
+      const dot = host.lastIndexOf('.', end - 1);
+      const length = end - (dot + 1);
+      if (length < 1 || length > MAX_LABEL_CHARS || host.length - (dot + 1) > MAX_HOST_CHARS) break;
+      if (/[\u0000-\u0020\u007f]/.test(host.slice(dot + 1, end))) break;
+      if (++labels >= 2) out.add(host.slice(dot + 1));
+      if (dot === -1) break;
+      end = dot;
     }
   }
   return [...out];

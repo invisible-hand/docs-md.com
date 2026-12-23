@@ -58,7 +58,7 @@ Put a placeholder such as `<API_KEY>` where the credential was and send the call
 
 ## What triggers blocked_domain?
 
-The content links to a domain on the abuse blocklist. Remove the link and call the tool again.
+The content links to a domain on the abuse blocklist. An address on that list is refused wherever it stands in the text, inside a code block as well. Remove it and call the tool again.
 
 ## What should you do in each case?
 

@@ -20,9 +20,11 @@ function extractShareId(input: string): string | null {
   return match ? match[1] : null;
 }
 
-/** The id of a listing on the board, from its URL (with or without ".md") or the bare id. */
+/** The id of a listing on the board: the bare id, or the address of its page or of its markdown (/board/<category>/<id>). */
 function extractListingId(input: string): string | null {
-  const match = /(?:^|\/)((?:[a-z0-9]+-)+[a-z0-9]{6})(?:\.md)?\/?(?:[?#].*)?$/.exec(input.trim());
+  const text = input.trim();
+  if (/^(?:[a-z0-9]+-)+[a-z0-9]{6}$/.test(text)) return text;
+  const match = /(?:^|\/)board\/[a-z-]+\/((?:[a-z0-9]+-)+[a-z0-9]{6})(?:\.md)?\/?(?:[?#].*)?$/.exec(text);
   return match ? match[1] : null;
 }
 
@@ -35,9 +37,10 @@ export async function POST(request: NextRequest) {
     }
 
     const { share, reason, details, contact } = parsed.data;
-    const shareId = share ? extractShareId(share) : null;
     // A listing has no row of its own in the reports table: its id goes on the first line of the text.
-    const listingId = share && !shareId ? extractListingId(share) : null;
+    // Read first, so that "#..." after a listing's address is not taken for a document id.
+    const listingId = share ? extractListingId(share) : null;
+    const shareId = share && !listingId ? extractShareId(share) : null;
     if (share && !shareId && !listingId) {
       return NextResponse.json({ error: 'That does not look like a link to a docs-md.com document or listing.' }, { status: 400 });
     }

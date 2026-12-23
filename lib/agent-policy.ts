@@ -290,11 +290,14 @@ function isReferenceHost(host: string): boolean {
 function withoutFences(markdown: string): string {
   const out: string[] = [];
   let fence: string | null = null;
-  for (const line of markdown.split('\n')) {
+  // Lines end as a markdown renderer ends them (LF, CRLF or CR alone): read otherwise, a document
+  // written with CR alone is one long line, and a fence at its start would hide every link in it.
+  for (const line of markdown.split(/\r\n|\r|\n/)) {
     const m = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
-    if (m) {
-      if (!fence) fence = m[1][0];
-      else if (m[1][0] === fence) fence = null;
+    // "``` a`b" opens nothing: after a fence of backticks the rest of the line holds no backtick.
+    const opens = m !== null && !(m[1][0] === '`' && line.slice(m.index + m[0].length).includes('`'));
+    if (m && (fence ? m[1][0] === fence : opens)) {
+      fence = fence ? null : m[1][0];
       continue;
     }
     if (!fence) out.push(line);
@@ -302,14 +305,27 @@ function withoutFences(markdown: string): string {
   return out.join('\n');
 }
 
-/** Every distinct host linked from the document (code blocks excluded), lowercased, without "www.". */
-export function linkedHosts(markdown: string): string[] {
+function hostsIn(text: string): string[] {
   const hosts = new Set<string>();
-  for (const m of withoutFences(markdown).matchAll(/https?:\/\/[^\s<>"'`)\]]+/gi)) {
+  for (const m of text.matchAll(/https?:\/\/[^\s<>"'`)\]]+/gi)) {
     const host = hostOf(m[0]);
     if (host && host.includes('.')) hosts.add(host);
   }
   return [...hosts];
+}
+
+/** Every distinct host linked from the document (code blocks excluded), lowercased, without "www.". */
+export function linkedHosts(markdown: string): string[] {
+  return hostsIn(withoutFences(markdown));
+}
+
+/**
+ * Every distinct host named anywhere in the text, code blocks included. The blocklist is checked
+ * against these: where a code block starts and ends is a renderer's reading of the text, and an
+ * address on the blocklist is refused wherever it stands.
+ */
+export function namedHosts(markdown: string): string[] {
+  return hostsIn(markdown);
 }
 
 /** Linked hosts that are not reference hosts. */

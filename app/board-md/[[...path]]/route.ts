@@ -88,7 +88,7 @@ export async function GET(_request: Request, context: { params: Promise<{ path?:
       '',
       ...info.good.map((g) => `- ${g}`),
       '',
-      ...(info.guide ? [`${info.guide.lead} [${info.guide.label}](${BASE}${info.guide.href}).`, ''] : []),
+      ...(info.guide ? [`${info.guide.lead} [${info.guide.label}](${BASE}${info.guide.href}.md).`, ''] : []),
       `The whole board: ${BASE}/board.md`,
       '',
     ];

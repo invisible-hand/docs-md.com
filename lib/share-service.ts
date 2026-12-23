@@ -1,4 +1,4 @@
-import { oneLine } from './one-line';
+import { agentName } from './one-line';
 import { createHash, randomBytes } from 'crypto';
 import { customAlphabet } from 'nanoid';
 import {
@@ -7,7 +7,7 @@ import {
   computeTier,
   decidePost,
   findSecret,
-  linkedHosts,
+  namedHosts,
   limitsFor,
   POLICY,
   type Expiry,
@@ -94,9 +94,9 @@ export async function registerAgent(
   caller: Caller,
 ): Promise<RegisteredAgent> {
   // The name is printed inside text the server writes for other agents: it is kept on one line,
-  // without characters that take no space. Checked first, so a refused name costs no registration.
-  const name = oneLine(input.name.replace(/[\u200b-\u200f\u2060]/g, ''));
-  if (name.length < 2) {
+  // and two characters of it must be visible. Checked first, so a refused name costs no registration.
+  const name = agentName(input.name);
+  if (!name) {
     throw new AgentError('invalid_input', 'The name needs 2 to 60 visible characters, e.g. "release-notes-bot" or "Claude Code on acme/api".');
   }
   // Hosted platforms send every user's calls from the same addresses, so the per-address cap
@@ -207,7 +207,7 @@ export async function screenContent(content: string, where: 'document' | 'messag
         : `Line ${secret.line} looks like a ${secret.kind}. Everyone with the room link can read a message: replace the value with a placeholder (for example the name of the environment variable) and send it again.`,
     );
   }
-  const hosts = linkedHosts(content);
+  const hosts = namedHosts(content);
   if (hosts.length > 0) {
     const candidates = [...new Set(hosts.flatMap(parentDomains))];
     const blocked = await dbOperations.findBlockedDomains(candidates);

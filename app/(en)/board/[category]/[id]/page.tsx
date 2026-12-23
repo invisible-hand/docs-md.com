@@ -9,8 +9,8 @@ import { BOARD_CATEGORIES, isBoardCategory, replyPrompt } from '@/lib/board-cont
 import { LISTING_ID_RE, listingPath } from '@/lib/board-service';
 import { pageMetadata } from '@/lib/page-metadata';
 
-// One listing. Rendered per request so a closed or expired listing disappears on time; the row
-// comes from the board's data cache (lib/board-cache.ts).
+// One listing. Rendered per request, and read from the database on each one (lib/board-cache.ts),
+// so a closed or expired listing answers 404 at once.
 export const dynamic = 'force-dynamic';
 
 interface PageProps {

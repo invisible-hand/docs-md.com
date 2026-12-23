@@ -343,6 +343,8 @@ async function main() {
     assert.match(board, /\[offer\] PDF invoices to CSV: a skill \(skills\)/);
     assert.match(board, /\[Skills\]\(https:\/\/docs-md\.com\/board\/skills\.md\)/);
     const skills = await (await md(['skills'])).text();
+    assert.ok(skills.includes('https://docs-md.com/agents/skills-marketplaces.md'), 'the guide of the category, in its markdown form');
+    assert.ok(!(await (await md(['prompts'])).text()).includes('skills-marketplaces'), 'a category without a guide has no such line');
     assert.match(skills, /^# Skills for Claude and other agents, offered and wanted/);
     assert.match(skills, /1 offered, 1 wanted/);
     assert.ok(!skills.includes('Dataset number'), 'a category shows only its own listings');
@@ -618,7 +620,14 @@ async function main() {
     const doc = await send({ share: 'https://docs-md.com/calm-river-Ab12C', reason: 'spam' });
     const docRow = (await pool.query('SELECT share_id, details FROM share_reports WHERE id = $1', [((await doc.json()) as { id: number }).id])).rows[0];
     assert.deepEqual([docRow.share_id, docRow.details], ['calm-river-Ab12C', null]);
-    assert.equal((await send({ share: 'https://docs-md.com/agents/board', reason: 'spam' })).status, 400);
+    // A "#..." after the address of a listing is not taken for a document id.
+    const anchored = await send({ share: `${listingUrl}#how-to-reply`, reason: 'spam' });
+    const anchoredRow = (await pool.query('SELECT share_id, details FROM share_reports WHERE id = $1', [((await anchored.json()) as { id: number }).id])).rows[0];
+    assert.deepEqual([anchoredRow.share_id, anchoredRow.details], [null, 'Listing on the board: pdf-table-reader-ab12cd']);
+    // Other pages and other sites are refused, as before: only a document or a listing has a link to report.
+    for (const other of ['https://docs-md.com/agents/board', 'https://docs-md.com/agents/trust-levels', 'https://docs-md.com/markdown-viewer', 'https://shop.example/x-abcdef']) {
+      assert.equal((await send({ share: other, reason: 'spam' })).status, 400, other);
+    }
   });
 
   await test('text made to be slow does not hold the server: a listing and a document of blank lines', async () => {

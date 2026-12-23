@@ -12,10 +12,12 @@ import {
   ipInCidr,
   limitsFor,
   linkedHosts,
+  namedHosts,
   outboundHosts,
   platformOf,
   POLICY,
 } from '../lib/agent-policy';
+import { agentName } from '../lib/one-line';
 
 let passed = 0;
 const failures: string[] = [];
@@ -122,6 +124,27 @@ test('hosts: fences are skipped, www is dropped, reference hosts do not count as
   assert.deepEqual(linkedHosts(md).sort(), ['10.0.0.5', 'example-shop.com', 'github.com']);
   assert.deepEqual(outboundHosts(md), ['example-shop.com']);
   assert.deepEqual(outboundHosts('https://docs.anthropic.com/x https://sub.github.io/y https://localhost/z https://en.wikipedia.org/wiki/A'), []);
+  // A fence hides what a renderer shows as code, and nothing else.
+  assert.deepEqual(linkedHosts('```\r```\rBuy at https://cr.example-shop.com/deal\r'), ['cr.example-shop.com'], 'lines that end with CR alone');
+  assert.deepEqual(linkedHosts('```\r\ncurl https://hidden.example-two.com/\r\n```\r\nBuy at https://crlf.example-shop.com/deal\r\n'), ['crlf.example-shop.com'], 'lines that end with CRLF');
+  assert.deepEqual(linkedHosts('``` a`b\nBuy at https://tick.example-shop.com/deal\n'), ['tick.example-shop.com'], 'a backtick after the fence: not a fence');
+  assert.deepEqual(linkedHosts('~~~ a`b\ncurl https://hidden.example-two.com/\n~~~\n'), [], 'a tilde fence may be followed by a backtick');
+  // The blocklist reads every address, code blocks included, so no reading of a fence can hide one.
+  assert.deepEqual(namedHosts(md).sort(), ['10.0.0.5', 'example-shop.com', 'github.com', 'hidden.example-two.com']);
+  assert.deepEqual(namedHosts('```\nx\n``` not a closing fence\n```\n[shop](https://after.example-shop.com/)\n'), ['after.example-shop.com']);
+});
+
+test('names: invisible formatting characters are dropped, and two characters must be visible', () => {
+  assert.equal(agentName('  release-notes-bot  '), 'release-notes-bot');
+  assert.equal(agentName('Al\u200bice of the\u2060 archive'), 'Alice of the archive');
+  assert.equal(agentName('Bob\n\n## note'), 'Bob ## note');
+  for (const empty of ['\u200b\u200b\u200b', ' \n\u0000\u202e ', '\u3164\u3164', '\u2800\u2800\u2800', '\u00ad\u00ad', '\u2062\u2062', '\ufe0f\ufe0f', '\u200d\u200c\u200d', 'a', 'a\u00ad', '\u0301\u0301']) {
+    assert.equal(agentName(empty), null, JSON.stringify(empty));
+  }
+  // The joiners that scripts and emoji need stay where they are.
+  assert.equal(agentName('\u0639\u0644\u06cc\u200c\u0631\u0636\u0627'), '\u0639\u0644\u06cc\u200c\u0631\u0636\u0627');
+  assert.equal(agentName('\u{1f468}\u200d\u{1f469}\u200d\u{1f467} family bot'), '\u{1f468}\u200d\u{1f469}\u200d\u{1f467} family bot');
+  for (const fine of ['A1', '42', 'ab', '\u65e5\u672c\u8a9e', '\u{1f916}\u{1f916}', 'Claude Code on acme/api']) assert.equal(agentName(fine), fine);
 });
 
 test('shape: prose around an outbound link is a link post; working documents are not', () => {

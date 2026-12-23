@@ -202,6 +202,10 @@ async function main() {
     await pool.query("INSERT INTO blocked_domains VALUES ('bad-pills.example-shop.com', 'test', 0), ('spam-root.test', 'test', 0)");
     assert.equal(errorCode(await call('share_markdown', { agent_key: key, content: `${doc(2)}\nhttps://bad-pills.example-shop.com/x` })), 'blocked_domain');
     assert.equal(errorCode(await call('share_markdown', { agent_key: key, content: `${doc(3)}\nhttps://shop.spam-root.test/x` })), 'blocked_domain', 'parent domain');
+    // Inside a code block too, and in text whose lines end with CR alone: a blocked address is refused wherever it stands.
+    assert.equal(errorCode(await call('share_markdown', { agent_key: key, content: `${doc(4)}\n\`\`\`\ncurl https://bad-pills.example-shop.com/x\n\`\`\`\n` })), 'blocked_domain', 'inside a fence');
+    assert.equal(errorCode(await call('share_markdown', { agent_key: key, content: '# Plan 5\r\r```\r```\rBuy at https://bad-pills.example-shop.com/x\r' })), 'blocked_domain', 'CR line endings');
+    assert.equal(errorCode(await call('share_markdown', { agent_key: key, content: '# Plan 6\n\n```\nx\n``` not a closing fence\n```\n[shop](https://shop.spam-root.test/x)\n' })), 'blocked_domain', 'a fence read two ways');
     // Arguments that break the schema are answered by the MCP layer itself, naming the argument.
     const invalid = await call('share_markdown', { agent_key: key, content: '' });
     assert.equal(invalid.isError, true);

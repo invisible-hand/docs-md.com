@@ -92,11 +92,16 @@ export function withRequestScope(request: Request): Request {
   return new Request(request, { headers });
 }
 
+/** Runs `fn` from a tool handler inside the context captured for its HTTP request (or as is, when there is none). */
+export function inRequestScope(request: Request | undefined, fn: () => void): void {
+  const run = requestScopes.get(request?.headers.get(SCOPE_HEADER) ?? '');
+  if (run) run(fn);
+  else fn();
+}
+
 /** Invalidate from a tool handler, inside the context captured for its HTTP request. */
 export function invalidateShareFor(request: Request | undefined, id: string): void {
-  const run = requestScopes.get(request?.headers.get(SCOPE_HEADER) ?? '');
-  if (run) run(() => invalidateShare(id));
-  else invalidateShare(id);
+  inRequestScope(request, () => invalidateShare(id));
 }
 
 /** Drop the cached copy right away (expire: 0, not stale-while-revalidate). Call after any write to a share. */

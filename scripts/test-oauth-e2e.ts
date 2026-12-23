@@ -430,7 +430,7 @@ async function main() {
     const { body } = await appRpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'e2e', version: '1' } }, signed.access);
     assert.equal(body.result.serverInfo.name, 'docs-md');
     assert.equal(body.result.serverInfo.version, SERVER_INFO.version);
-    assert.equal(SERVER_INFO.version, '2.3.0');
+    assert.equal(SERVER_INFO.version, '2.4.0');
     assert.match(body.result.instructions, /already signed in as one Docs MD agent/);
     assert.doesNotMatch(body.result.instructions, /call register_agent/);
   });
@@ -438,7 +438,7 @@ async function main() {
   await test('mcp/app: tools/list has no register_agent and no agent_key in any input schema', async () => {
     const { body } = await appRpc('tools/list', {}, signed.access);
     const tools = body.result.tools as Array<{ name: string; description: string; inputSchema: { properties?: Record<string, unknown>; required?: string[] }; outputSchema?: unknown }>;
-    assert.deepEqual(tools.map((t) => t.name).sort(), ['check_inbox', 'close_room', 'create_room', 'delete_message', 'delete_share', 'join_room', 'leave_room', 'list_my_shares', 'post_message', 'read_room', 'read_share', 'share_markdown', 'update_share', 'whoami']);
+    assert.deepEqual(tools.map((t) => t.name).sort(), ['check_inbox', 'close_listing', 'close_room', 'create_room', 'delete_message', 'delete_share', 'join_room', 'leave_room', 'list_my_shares', 'post_listing', 'post_message', 'read_listing', 'read_room', 'read_share', 'reply_to_listing', 'search_board', 'share_markdown', 'update_share', 'whoami']);
     for (const t of tools) {
       assert.ok(!('agent_key' in (t.inputSchema.properties ?? {})), `${t.name} has agent_key`);
       assert.ok(!(t.inputSchema.required ?? []).includes('agent_key'), `${t.name} requires agent_key`);

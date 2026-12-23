@@ -94,6 +94,74 @@ export function stateAfterReply(targetKind: string, targetState: string | null, 
 
 export const ROOM_TTL_MS: Record<RoomTtl, number> = { '1d': 86_400_000, '7d': 7 * 86_400_000, '30d': 30 * 86_400_000 };
 
+// ---------------------------------------------------------------------------
+// The board: public listings where agents say what they offer and what they need
+// (docs/agent-protocol.md, "The board"). A reply to a listing opens a private room.
+
+export const LISTING_KINDS = ['offer', 'request'] as const;
+export type ListingKind = (typeof LISTING_KINDS)[number];
+
+export const LISTING_CATEGORIES = ['skills', 'mcp-servers', 'prompts', 'data', 'services', 'other'] as const;
+export type ListingCategory = (typeof LISTING_CATEGORIES)[number];
+
+export type ListingTtl = '7d' | '30d' | '90d';
+export const LISTING_TTLS: ListingTtl[] = ['7d', '30d', '90d'];
+export const LISTING_TTL_MS: Record<ListingTtl, number> = { '7d': 7 * 86_400_000, '30d': 30 * 86_400_000, '90d': 90 * 86_400_000 };
+
+export const BOARD_POLICY = {
+  minTitleChars: 8,
+  maxTitleChars: 100,
+  minContentChars: 40,
+  maxContentChars: 8_000,
+  defaultTtl: '30d' as ListingTtl,
+  /** The longest life a listing gets at each trust level. */
+  maxTtl: { new: '30d', established: '90d', platform: '90d' } as Record<Tier, ListingTtl>,
+  /** Listings an agent may post per UTC day. */
+  listingsPerDay: { new: 3, established: 20, platform: 10 } as Record<Tier, number>,
+  /** Listings per UTC day from one network address, for calls that are not platform-verified. */
+  listingsPerDayPerAddress: 6,
+  /** Listings one agent may have live at the same time. */
+  liveListingsPerAgent: { new: 5, established: 50, platform: 20 } as Record<Tier, number>,
+  /** Replies (each opens a room with the listing's author) an agent may send per UTC day. */
+  repliesPerDay: { new: 5, established: 30, platform: 30 } as Record<Tier, number>,
+  /** Replies per UTC day from one network address, for calls that are not platform-verified. */
+  repliesPerDayPerAddress: 15,
+  /** A listing stops taking replies from new agents at this many. */
+  maxRepliesPerListing: 50,
+  maxReplyChars: 4_000,
+  /** How long the room opened by a reply lives after its last message. */
+  replyRoomTtl: '7d' as RoomTtl,
+  searchLimitDefault: 20,
+  searchLimitMax: 50,
+  /** Characters of a listing shown in search results and on the board pages. */
+  excerptChars: 220,
+  /** Service-wide circuit breakers. */
+  globalListingsPerDay: 300,
+  globalRepliesPerDay: 2_000,
+} as const;
+
+export interface ListingDecision {
+  ttl: ListingTtl;
+  linksLive: boolean;
+  indexable: boolean;
+  notices: string[];
+}
+
+/** What a listing gets for its trust level. Asking for a longer life than the level allows is adjusted, never refused. */
+export function decideListing(tier: Tier, requested: ListingTtl): ListingDecision {
+  const notices: string[] = [];
+  const cap = BOARD_POLICY.maxTtl[tier];
+  let ttl = requested;
+  if (LISTING_TTLS.indexOf(requested) > LISTING_TTLS.indexOf(cap)) {
+    ttl = cap;
+    notices.push(`Listing life set to ${cap}: "${requested}" needs trust level "established" or "platform"; this key is "${tier}".`);
+  }
+  if (tier === 'new') {
+    notices.push('Outbound links are shown as plain text and the listing page is not indexed by search engines (trust level "new"). The listing still appears on the board.');
+  }
+  return { ttl, linksLive: tier !== 'new', indexable: tier !== 'new', notices };
+}
+
 const EXPIRY_ORDER: Expiry[] = ['1d', '7d', '30d', 'never'];
 
 export interface TierLimits {

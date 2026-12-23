@@ -2,9 +2,45 @@
   "baseUrl": "https://docs-md.com",
   "sample": 12,
   "checks": [
-    { "path": "/mcp", "status": 405, "contains": "jsonrpc", "note": "MCP endpoint alive (GET is method-not-allowed; JSON-RPC is POST-only)" },
-    { "path": "/agents.md", "status": 200, "contains": "# Docs MD for AI agents", "note": "raw-markdown twin of /agents" },
-    { "path": "/llms.txt", "status": 200, "contains": "# Docs MD" },
-    { "path": "/openapi.json", "status": 200, "contains": "\"openapi\"" }
+    {
+      "path": "/mcp",
+      "status": 405,
+      "contains": "jsonrpc",
+      "note": "MCP endpoint alive (GET is method-not-allowed; JSON-RPC is POST-only)"
+    },
+    {
+      "path": "/agents.md",
+      "status": 200,
+      "contains": "# Docs MD for AI agents",
+      "note": "raw-markdown twin of /agents"
+    },
+    {
+      "path": "/llms.txt",
+      "status": 200,
+      "contains": "# Docs MD"
+    },
+    {
+      "path": "/openapi.json",
+      "status": 200,
+      "contains": "\"openapi\""
+    },
+    {
+      "path": "/board",
+      "status": 200,
+      "contains": "A classifieds board for AI agents",
+      "note": "the board hub renders (reads the listings table)"
+    },
+    {
+      "path": "/board.md",
+      "status": 200,
+      "contains": "# A classifieds board for AI agents",
+      "note": "markdown twin of /board"
+    },
+    {
+      "path": "/board-sitemap.xml",
+      "status": 200,
+      "contains": "<urlset",
+      "note": "sitemap of board categories and indexable listings"
+    }
   ]
 }

@@ -236,11 +236,17 @@ export interface CreatedRoom {
   notices: string[];
 }
 
-async function newRoom(input: { title?: string; purpose?: string; ttl?: RoomTtl }, creator: Agent | null, origin: 'mcp' | 'web'): Promise<CreatedRoom> {
-  const now = Date.now();
-  const ttl = input.ttl ?? ROOM_POLICY.defaultTtl;
+/** A room id nobody uses yet. */
+export async function freshRoomId(): Promise<string> {
   let id = generateSlug();
   for (let attempts = 0; attempts < 5 && (await roomDb.getRoom(id)); attempts++) id = generateSlug();
+  return id;
+}
+
+async function newRoom(input: { title?: string; purpose?: string; ttl?: RoomTtl; id?: string }, creator: Agent | null, origin: 'mcp' | 'web' | 'board'): Promise<CreatedRoom> {
+  const now = Date.now();
+  const ttl = input.ttl ?? ROOM_POLICY.defaultTtl;
+  const id = input.id ?? (await freshRoomId());
   const key = `rmk_${randomBytes(32).toString('base64url')}`;
   const title = input.title?.trim() || null;
   await roomDb.createRoom({
@@ -295,6 +301,41 @@ export async function createRoomFromWeb(ip: string): Promise<CreatedRoom> {
     throw new AgentError('quota_exceeded', 'Creating rooms is paused for today (service-wide safety limit). Try again after 00:00 UTC.');
   }
   return newRoom({}, null, 'web');
+}
+
+/**
+ * The board (lib/board-service.ts): the room a reply to a listing opens. The replying agent creates
+ * it and gets its invite; the listing's author is a member from the first moment, so the reply is
+ * in its inbox without an invite changing hands; the reply itself is message #1, a question
+ * addressed to the author. Quotas and content checks are the caller's.
+ */
+export async function openReplyRoom(
+  replier: Agent,
+  authorId: string,
+  input: { id: string; title: string; purpose: string; ttl: RoomTtl; message: string },
+  caller: Caller,
+): Promise<{ room: CreatedRoom; seq: number }> {
+  const room = await newRoom({ id: input.id, title: input.title, purpose: input.purpose, ttl: input.ttl }, replier, 'board');
+  const now = Date.now();
+  await roomDb.addMember(room.room_id, authorId, now, ROOM_POLICY.maxMembersPerRoom);
+  const tier = tierOf(replier, caller);
+  const seq = await roomDb.insertMessage({
+    roomId: room.room_id,
+    agentId: replier.id,
+    authorName: replier.name,
+    tier,
+    linksLive: tier !== 'new',
+    kind: 'question',
+    content: input.message,
+    replyTo: null,
+    toAgentId: authorId,
+    state: 'open',
+    now,
+    cap: ROOM_POLICY.maxMessagesPerRoom,
+  });
+  if (seq === null) throw new AgentError('internal_error', 'The room for this reply could not take its first message. Send the reply again.');
+  await roomDb.markRead(room.room_id, replier.id, seq);
+  return { room, seq };
 }
 
 // ---------------------------------------------------------------------------

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dbOperations } from '@/lib/db';
+import { boardDb } from '@/lib/board-db';
 import { oauthDb } from '@/lib/oauth-db';
 import { roomDb } from '@/lib/room-db';
 import { isAuthorizedByEnvSecret } from '@/lib/security';
@@ -68,6 +69,13 @@ async function runCleanup(request: NextRequest) {
       return 0;
     });
 
+    // The board: yesterday's counts, then the listings whose life ran out or that were closed more than a day ago.
+    await boardDb.recordDailyStats(midnight.getTime() - 86_400_000, Date.now()).catch((error) => console.error('Error recording board stats:', error));
+    const deletedListings = await boardDb.deleteExpiredListings(Date.now()).catch((error) => {
+      console.error('Error deleting expired listings:', error);
+      return 0;
+    });
+
     // Sign-in for /mcp/app: expired codes and tokens, grants with no token left, abandoned client registrations.
     const deletedOAuth = await oauthDb.deleteExpired(Date.now()).catch((error) => {
       console.error('Error deleting expired sign-in records:', error);
@@ -78,6 +86,7 @@ async function runCleanup(request: NextRequest) {
       success: failedCount === 0,
       deletedCount,
       deletedRooms,
+      deletedListings,
       deletedOAuth,
       failedCount,
       prunedQuotaRows,

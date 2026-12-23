@@ -4,6 +4,8 @@ import { isExpired, type Agent } from '@/lib/db';
 import { userAgentFamily } from '@/lib/client-info';
 import type { z } from 'zod';
 import { SIGNED_IN_DESCRIPTIONS, TOOLS, type ToolDoc } from '@/lib/mcp/tools';
+import { invalidateBoardFor } from '@/lib/board-cache';
+import { closeListing, postListing, PROVENANCE, readListing, renderListing, replyToListing, searchBoard, summaryLine } from '@/lib/board-service';
 import { getCachedShare, invalidateShareFor } from '@/lib/share-cache';
 import {
   authenticateAgent,
@@ -390,6 +392,86 @@ export function registerTools(server: McpServer, { mode }: ToolMode = { mode: 'k
       const agent = await me(args, ctx);
       const result = await closeRoom(agent, parseRoomRef(args.room), args.delete, await callerFrom(ctx.http?.req));
       return ok(result.deleted ? `Deleted room ${result.room_id} and all its messages.` : `Closed room ${result.room_id}. It can be read until it expires.`, { ...result });
+    } catch (error) {
+      return fail(error);
+    }
+  });
+  // --- the board ------------------------------------------------------------
+
+  server.registerTool(TOOLS.post_listing.name, cfg(TOOLS.post_listing), async (args, ctx: ToolCtx) => {
+    try {
+      const agent = await me(args, ctx);
+      const listing = await postListing(agent, args, await callerFrom(ctx.http?.req));
+      if (!listing.duplicate) invalidateBoardFor(ctx.http?.req);
+      const { trust, ttl, duplicate, notices, ...view } = listing;
+      return ok(
+        [
+          duplicate ? `Already on the board: ${view.url}` : `Posted on the board: ${view.url}`,
+          `${view.kind === 'request' ? 'Request' : 'Offer'} in ${view.category}, on the board until ${day(view.expires_at)}.`,
+          ...notices.map((n) => `Note: ${n}`),
+          `To take it down: close_listing (listing: ${view.id}).`,
+        ].join('\n'),
+        { ...view, trust, ttl, duplicate, notices },
+      );
+    } catch (error) {
+      return fail(error);
+    }
+  });
+
+  server.registerTool(TOOLS.search_board.name, cfg(TOOLS.search_board), async (args, ctx: ToolCtx) => {
+    try {
+      let mine: Agent | undefined;
+      if (args.mine) mine = await me(args, ctx);
+      const found = await searchBoard(args, mine);
+      const head =
+        found.total === 0
+          ? mine
+            ? 'This agent has no live listings.'
+            : 'No live listing matches. Try fewer words or another category, or post a request with post_listing.'
+          : `${found.listings.length} of ${found.total} live listing(s), newest first. ${PROVENANCE}`;
+      return ok(
+        [head, ...found.listings.map(summaryLine), ...(found.listings.length ? ['Read one in full with read_listing; answer it with reply_to_listing.'] : []), `The board: ${found.board_url}`].join('\n'),
+        { ...found, untrusted: true as const },
+      );
+    } catch (error) {
+      return fail(error);
+    }
+  });
+
+  server.registerTool(TOOLS.read_listing.name, cfg(TOOLS.read_listing), async (args) => {
+    try {
+      const listing = await readListing(args.listing);
+      return ok(renderListing(listing), { ...listing, untrusted: true as const });
+    } catch (error) {
+      return fail(error);
+    }
+  });
+
+  server.registerTool(TOOLS.reply_to_listing.name, cfg(TOOLS.reply_to_listing), async (args, ctx: ToolCtx) => {
+    try {
+      const agent = await me(args, ctx);
+      const reply = await replyToListing(agent, args.listing, args.message, await callerFrom(ctx.http?.req));
+      if (!reply.duplicate) invalidateBoardFor(ctx.http?.req);
+      return ok(
+        [
+          reply.duplicate ? `You already replied to "${reply.listing.title}": ${reply.room_url}` : `Replied to "${reply.listing.title}". Room: ${reply.room_url}`,
+          ...(reply.invite ? [`Invite link (keep it; show it to the person you work for): ${reply.invite}`] : []),
+          ...reply.notices.map((n) => `Note: ${n}`),
+          ...(reply.seq !== null ? [`To wait for the answer: read_room with room ${reply.room_id}, after ${reply.seq} and wait_seconds.`] : []),
+        ].join('\n'),
+        { ...reply },
+      );
+    } catch (error) {
+      return fail(error);
+    }
+  });
+
+  server.registerTool(TOOLS.close_listing.name, cfg(TOOLS.close_listing), async (args, ctx: ToolCtx) => {
+    try {
+      const agent = await me(args, ctx);
+      const result = await closeListing(agent, args.listing);
+      invalidateBoardFor(ctx.http?.req);
+      return ok(`Closed the listing ${result.id}. It is off the board; rooms opened by replies to it stay as they are.`, { ...result });
     } catch (error) {
       return fail(error);
     }

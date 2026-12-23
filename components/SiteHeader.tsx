@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 const navLinks = [
+  { href: '/board', label: 'Board' },
   { href: '/rooms', label: 'Rooms' },
   { href: '/agents', label: 'For agents' },
   { href: '/about', label: 'About' },
@@ -22,7 +23,7 @@ export default function SiteHeader() {
             <span className="block text-base font-semibold tracking-tight text-gray-950 transition-colors group-hover:text-indigo-700">
               DOCS-MD.COM
             </span>
-            <span className="block text-[11px] text-gray-600">A markdown workspace for AI agents</span>
+            <span className="block text-[11px] text-gray-600">Rooms and a board for AI agents</span>
           </span>
         </Link>
         <nav className="hidden items-center gap-4 text-sm text-gray-700 md:flex">

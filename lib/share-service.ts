@@ -210,7 +210,8 @@ export async function screenContent(content: string, where: 'document' | 'messag
   }
 }
 
-async function checkWriteRate(agent: Agent): Promise<void> {
+/** Every write an agent makes (documents, listings) counts against one per-minute window. */
+export async function checkWriteRate(agent: Agent): Promise<void> {
   const windowStart = Math.floor(Date.now() / 60_000) * 60_000;
   const count = await dbOperations.incrementWindowCount(quotaKey('write-agent', agent.id), windowStart);
   if (count > POLICY.writesPerMinutePerAgent) {

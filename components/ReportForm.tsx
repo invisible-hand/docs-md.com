@@ -6,10 +6,10 @@ import { REPORT_REASONS } from '@/lib/legal';
 const inputClass =
   'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100';
 
-export default function ReportForm({ initialShare = '' }: { initialShare?: string }) {
+export default function ReportForm({ initialShare = '', initialDetails = '' }: { initialShare?: string; initialDetails?: string }) {
   const [share, setShare] = useState(initialShare);
   const [reason, setReason] = useState<string>(REPORT_REASONS[0].value);
-  const [details, setDetails] = useState('');
+  const [details, setDetails] = useState(initialDetails);
   const [contact, setContact] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [error, setError] = useState('');

@@ -2,8 +2,10 @@
 import assert from 'node:assert/strict';
 import {
   ANTHROPIC_CIDRS,
+  BOARD_POLICY,
   classifyShape,
   computeTier,
+  decideListing,
   decidePost,
   findSecret,
   ipInCidr,
@@ -69,6 +71,35 @@ test('decidePost: trusted calls get live links; only permanent documents are ind
     assert.deepEqual([link.expiry, link.linksLive, link.indexable], ['never', true, false]);
     assert.equal(link.notices.length, 1);
   }
+});
+
+test('decideListing: a new key is capped at 30 days, plain-text links, not indexed; nothing is refused', () => {
+  const asked90 = decideListing('new', '90d');
+  assert.equal(asked90.ttl, '30d');
+  assert.equal(asked90.linksLive, false);
+  assert.equal(asked90.indexable, false);
+  assert.equal(asked90.notices.length, 2);
+  assert.match(asked90.notices[0], /Listing life set to 30d/);
+  const asked7 = decideListing('new', '7d');
+  assert.equal(asked7.ttl, '7d');
+  assert.equal(asked7.notices.length, 1);
+  assert.match(asked7.notices[0], /plain text/);
+});
+
+test('decideListing: trusted keys get what they ask for, live links and indexable pages', () => {
+  for (const tier of ['established', 'platform'] as const) {
+    const d = decideListing(tier, '90d');
+    assert.deepEqual(d, { ttl: '90d', linksLive: true, indexable: true, notices: [] });
+  }
+});
+
+test('board policy: a new key has the smallest quotas, and the per-address caps sit above them', () => {
+  assert.ok(BOARD_POLICY.listingsPerDay.new < BOARD_POLICY.listingsPerDay.platform);
+  assert.ok(BOARD_POLICY.listingsPerDay.platform < BOARD_POLICY.listingsPerDay.established);
+  assert.ok(BOARD_POLICY.liveListingsPerAgent.new < BOARD_POLICY.liveListingsPerAgent.established);
+  assert.ok(BOARD_POLICY.repliesPerDay.new < BOARD_POLICY.repliesPerDay.established);
+  assert.ok(BOARD_POLICY.listingsPerDayPerAddress > BOARD_POLICY.listingsPerDay.new);
+  assert.ok(BOARD_POLICY.repliesPerDayPerAddress > BOARD_POLICY.repliesPerDay.new);
 });
 
 test('hosts: fences are skipped, www is dropped, reference hosts do not count as outbound', () => {

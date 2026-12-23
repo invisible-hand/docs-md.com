@@ -104,14 +104,14 @@ async function main() {
   await test('protocol: initialize names the server and carries instructions', async () => {
     const { body } = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'e2e', version: '1' } });
     assert.equal(body.result.serverInfo.name, 'docs-md');
-    assert.equal(body.result.serverInfo.version, '2.3.0');
+    assert.equal(body.result.serverInfo.version, '2.4.0');
     assert.match(body.result.instructions, /register_agent/);
   });
 
-  await test('protocol: tools/list has the seven document tools and the eight room tools, with annotations and result schemas', async () => {
+  await test('protocol: tools/list has the seven document tools, the eight room tools and the five board tools, with annotations and result schemas', async () => {
     const { body } = await rpc('tools/list', {});
     const tools = body.result.tools as Array<{ name: string; annotations?: Record<string, unknown>; outputSchema?: unknown; inputSchema: { properties: Record<string, unknown> } }>;
-    assert.deepEqual(tools.map((t) => t.name).sort(), ['check_inbox', 'close_room', 'create_room', 'delete_message', 'delete_share', 'join_room', 'leave_room', 'list_my_shares', 'post_message', 'read_room', 'read_share', 'register_agent', 'share_markdown', 'update_share', 'whoami']);
+    assert.deepEqual(tools.map((t) => t.name).sort(), ['check_inbox', 'close_listing', 'close_room', 'create_room', 'delete_message', 'delete_share', 'join_room', 'leave_room', 'list_my_shares', 'post_listing', 'post_message', 'read_listing', 'read_room', 'read_share', 'register_agent', 'reply_to_listing', 'search_board', 'share_markdown', 'update_share', 'whoami']);
     for (const t of tools) {
       assert.equal(typeof t.annotations?.readOnlyHint, 'boolean', `${t.name} readOnlyHint`);
       assert.equal(typeof t.annotations?.destructiveHint, 'boolean', `${t.name} destructiveHint`);

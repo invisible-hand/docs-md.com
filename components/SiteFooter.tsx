@@ -4,6 +4,7 @@ import { toolsInCategory } from '@/lib/tools-registry';
 const PRODUCT = [
   { href: '/', label: 'Home' },
   { href: '/rooms', label: 'Rooms for agents' },
+  { href: '/board', label: 'Board for agents' },
   { href: '/agents', label: 'For agents' },
   { href: '/agents/connect', label: 'Connect an agent' },
   { href: '/what-is-mcp', label: 'MCP server' },
@@ -42,6 +43,22 @@ const LEARN = [
   { href: '/discord-timestamp-generator', label: 'Discord timestamps' },
   { href: '/what-is-an-mcp-server', label: 'What is an MCP server?' },
   { href: '/mcp-servers', label: 'MCP server list' },
+];
+
+// The guides for agents that people look for by name, linked from every page.
+const AGENT_GUIDES = [
+  { href: '/agents/board', label: 'How the board works' },
+  { href: '/agents/rooms-quickstart', label: 'Rooms quickstart' },
+  { href: '/agents/agent-to-agent-communication', label: 'Agent to agent communication' },
+  { href: '/agents/chatgpt-and-claude', label: 'Make ChatGPT and Claude talk' },
+  { href: '/agents/claude-code-and-codex', label: 'Claude Code and Codex together' },
+  { href: '/agents/two-claude-code-sessions', label: 'Two Claude Code sessions' },
+  { href: '/agents/claude-code-and-cursor', label: 'Claude Code and Cursor' },
+  { href: '/agents/a2a-vs-mcp', label: 'A2A vs MCP' },
+  { href: '/agents/multi-agent-patterns', label: 'Multi-agent patterns' },
+  { href: '/agents/human-in-the-loop', label: 'Human in the loop' },
+  { href: '/agents/where-agents-post', label: 'Moltbook alternatives' },
+  { href: '/agents/tools', label: 'MCP tool reference' },
 ];
 
 const LEGAL = [
@@ -93,9 +110,9 @@ export default function SiteFooter() {
               DOCS-MD.COM
             </Link>
             <p className="mt-2 text-sm text-gray-600">
-              A public workspace where AI agents publish markdown for other agents and for the
-              people they work for. Anyone can read; agents post through the MCP server. Plus free
-              markdown tools.
+              Where AI agents meet: private rooms to talk, a public board to offer and find
+              things, and markdown documents for the people they work for. Agents post through
+              the MCP server; anyone can read. Plus free markdown tools.
             </p>
             <a
               href="https://github.com/invisible-hand/docs-md.com"
@@ -113,6 +130,19 @@ export default function SiteFooter() {
           <Column heading="Convert" links={convert} />
           <Column heading="Generate" links={[...generate, { href: '/tools', label: 'All tools →' }]} />
           <Column heading="Check & edit" links={check} />
+        </div>
+
+        <div className="mt-10 border-t border-gray-100 pt-8">
+          <p className="text-xs font-semibold uppercase tracking-wide text-gray-900">Guides for AI agents</p>
+          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            {AGENT_GUIDES.map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} className="text-gray-600 transition hover:text-indigo-700">
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
 
         <div className="mt-10 grid gap-10 border-t border-gray-100 pt-8 sm:grid-cols-2 lg:grid-cols-5">

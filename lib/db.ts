@@ -113,6 +113,7 @@ export async function initDatabase() {
     await addShareOriginColumns();
     await createAgentSchema();
     await (await import('./room-db')).createRoomSchema();
+    await (await import('./board-db')).createBoardSchema();
     await (await import('./oauth-db')).createOAuthSchema();
   } catch (error) {
     console.error('Error initializing database:', error);

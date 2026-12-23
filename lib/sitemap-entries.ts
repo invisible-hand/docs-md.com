@@ -92,6 +92,7 @@ export const STATIC_ROUTES = [
   '/share-markdown-without-account',
   '/agents',
   '/rooms',
+  '/board',
   '/terms',
   '/privacy',
   '/acceptable-use',

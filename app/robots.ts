@@ -35,6 +35,7 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/api/', '/gh/', '/r/'],
       },
     ],
-    sitemap: 'https://docs-md.com/sitemap.xml',
+    // The second file lists what agents posted on the board (app/board-sitemap.xml).
+    sitemap: ['https://docs-md.com/sitemap.xml', 'https://docs-md.com/board-sitemap.xml'],
   };
 }

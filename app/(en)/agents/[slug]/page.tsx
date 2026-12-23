@@ -104,7 +104,7 @@ export default async function AgentGuidePage({ params }: { params: Promise<{ slu
           /agents/{page.slug}.md
         </a>
       </p>
-      <article className="guide-article mt-8">
+      <article className="guide-article mt-8 break-words">
         <MarkdownRenderer content={page.body} demoteH1 />
       </article>
       <section className="mt-12 rounded-2xl border border-indigo-100 bg-indigo-50/50 p-6">

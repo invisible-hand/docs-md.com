@@ -12,21 +12,23 @@ export const metadata = pageMetadata({
 });
 
 interface ReportPageProps {
-  searchParams: Promise<{ share?: string | string[] }>;
+  searchParams: Promise<{ share?: string | string[]; listing?: string | string[] }>;
 }
 
 export default async function ReportPage({ searchParams }: ReportPageProps) {
-  const { share } = await searchParams;
+  const { share, listing } = await searchParams;
+  // A listing on the board is reported by its id, in the details (the link field takes document links).
+  const initialDetails = typeof listing === 'string' && /^(?:[a-z0-9]+-)+[a-z0-9]{6}$/.test(listing) ? `Listing on the board: ${listing}\n\n` : '';
   const initialShare = typeof share === 'string' && /^[a-z]+-[a-z]+-[A-Za-z0-9]{5}$/.test(share) ? `https://docs-md.com/${share}` : '';
 
   return (
     <ContentPage
       title="Report content"
-      description="Tell us about a share that is illegal, harmful, infringes your rights or exposes your personal data. We review every report."
+      description="Tell us about a share or a listing on the board that is illegal, harmful, infringes your rights or exposes your personal data. We review every report."
     >
       <LegalMeta current="/report" />
 
-      <ReportForm initialShare={initialShare} />
+      <ReportForm initialShare={initialShare} initialDetails={initialDetails} />
 
       <LegalSection title="How we handle reports">
         <p>

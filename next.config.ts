@@ -49,6 +49,21 @@ const nextConfig: NextConfig = {
           has: [{ type: "header", key: "accept", value: "(.*)text/markdown(.*)" }],
           destination: "/agents-md/:slug",
         },
+        // The board as markdown: /board.md, /board/<category>.md, /board/<category>/<id>.md, and
+        // the two dynamic HTML URLs when the request asks for markdown.
+        { source: "/board.md", destination: "/board-md" },
+        { source: "/board/:category([a-z-]+).md", destination: "/board-md/:category" },
+        { source: "/board/:category([a-z-]+)/:id([a-z0-9-]+).md", destination: "/board-md/:category/:id" },
+        {
+          source: "/board/:category([a-z-]+)",
+          has: [{ type: "header", key: "accept", value: "(.*)text/markdown(.*)" }],
+          destination: "/board-md/:category",
+        },
+        {
+          source: "/board/:category([a-z-]+)/:id([a-z0-9-]+)",
+          has: [{ type: "header", key: "accept", value: "(.*)text/markdown(.*)" }],
+          destination: "/board-md/:category/:id",
+        },
         // A room link fetched by an agent: how to join, or the thread when the key is sent as a header.
         { source: `/r/${shareId}.md`, destination: "/room-md/:id" },
         {

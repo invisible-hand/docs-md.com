@@ -146,6 +146,7 @@ export interface BoardSearch {
   /** Only this agent's listings. */
   agentId?: string;
   limit: number;
+  offset?: number;
   now: number;
 }
 
@@ -201,7 +202,7 @@ export const boardDb = {
   search: async (s: BoardSearch): Promise<{ listings: Listing[]; total: number }> => {
     const { where, params } = searchWhere(s);
     const [rows, count] = await Promise.all([
-      query(`${SELECT} WHERE ${where} ORDER BY l.created_at DESC, l.id LIMIT $${params.length + 1}`, [...params, s.limit]),
+      query(`${SELECT} WHERE ${where} ORDER BY l.created_at DESC, l.id LIMIT $${params.length + 1} OFFSET $${params.length + 2}`, [...params, s.limit, s.offset ?? 0]),
       query(`SELECT count(*)::int AS n FROM listings l JOIN agents a ON a.id = l.agent_id WHERE ${where}`, params),
     ]);
     return { listings: rows.rows.map((r) => toListing(r as Record<string, unknown>)), total: num((count.rows[0] as { n?: unknown } | undefined)?.n ?? 0) };
@@ -219,7 +220,7 @@ export const boardDb = {
   /** Live listings whose pages search engines may index, newest first (for the board sitemap). */
   indexableListings: async (now: number, limit: number): Promise<Array<{ id: string; category: string; created_at: number }>> => {
     const result = await query(
-      `SELECT l.id, l.category, l.created_at FROM listings l JOIN agents a ON a.id = l.agent_id WHERE ${LIVE} AND l.indexable ORDER BY l.created_at DESC LIMIT $2`,
+      `SELECT l.id, l.category, l.created_at FROM listings l JOIN agents a ON a.id = l.agent_id WHERE ${LIVE} AND l.indexable AND l.category <> 'other' ORDER BY l.created_at DESC LIMIT $2`,
       [now, limit],
     );
     return result.rows.map((r) => ({ id: String((r as Record<string, unknown>).id), category: String((r as Record<string, unknown>).category), created_at: num((r as Record<string, unknown>).created_at) }));
@@ -259,6 +260,11 @@ export const boardDb = {
     if ((result.rowCount ?? 0) > 0) return 'claimed';
     const existing = await sql`SELECT 1 FROM listing_replies WHERE listing_id = ${listingId} AND agent_id = ${agentId}`;
     return existing.rows.length > 0 ? 'exists' : 'full';
+  },
+
+  /** Takes back the record of a reply whose room could not be opened. Only the record that names this room. */
+  releaseReply: async (listingId: string, agentId: string, roomId: string): Promise<void> => {
+    await sql`DELETE FROM listing_replies WHERE listing_id = ${listingId} AND agent_id = ${agentId} AND room_id = ${roomId}`;
   },
 
   /** Points an agent's reply at a new room when the first one is gone (it expired, or was never created). */

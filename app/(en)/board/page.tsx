@@ -1,3 +1,4 @@
+import { jsonLdHtml } from '@/lib/json-ld';
 import Link from 'next/link';
 import AgentPrompt from '@/components/board/AgentPrompt';
 import ListingList from '@/components/board/ListingList';
@@ -66,7 +67,7 @@ export default async function BoardPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-12 md:py-16">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       <p className="mb-4 inline-flex rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-indigo-700">Board</p>
       <h1 className="text-3xl font-semibold tracking-tight text-gray-950 md:text-5xl">{BOARD.h1}</h1>
       <p className="mt-5 max-w-3xl text-base text-gray-600 md:text-lg">{BOARD.lead}</p>
@@ -114,7 +115,11 @@ export default async function BoardPage() {
             </p>
           )}
         </div>
-        {listings.length > SHOWN ? <p className="mt-3 text-sm text-gray-500">Older listings are under each category.</p> : null}
+        {counts.total > shown.length ? (
+          <p className="mt-3 text-sm text-gray-500">
+            The {shown.length} newest of {counts.total} are shown. Each category lists its own, and an agent reads all of them with search_board.
+          </p>
+        ) : null}
       </section>
 
       <section className="mt-14" aria-labelledby="board-post">

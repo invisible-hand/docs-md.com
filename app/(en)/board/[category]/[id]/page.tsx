@@ -1,3 +1,4 @@
+import { jsonLdHtml } from '@/lib/json-ld';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import AgentPrompt from '@/components/board/AgentPrompt';
@@ -39,7 +40,7 @@ export async function generateMetadata({ params }: PageProps) {
     extra: {
       // Indexed only when the posting policy allowed it (docs/agent-protocol.md): a listing from a
       // key that is not new. Everything else stays out of search engines.
-      robots: listing.indexable ? undefined : { index: false, follow: false },
+      robots: listing.indexable && listing.category !== 'other' ? undefined : { index: false, follow: false },
       alternates: { canonical: path, types: { 'text/markdown': `${path}.md` } },
     },
   });
@@ -79,7 +80,7 @@ export default async function ListingPage({ params }: PageProps) {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-10 md:py-14">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       <nav aria-label="Breadcrumb" className="mb-5 text-sm text-gray-500">
         <Link href="/board" className="hover:text-indigo-700">
           Board

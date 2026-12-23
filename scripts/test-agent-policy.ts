@@ -74,13 +74,14 @@ test('decidePost: trusted calls get live links; only permanent documents are ind
 });
 
 test('decideListing: a new key is capped at 30 days, plain-text links, not indexed; nothing is refused', () => {
-  const asked90 = decideListing('new', '90d');
+  const skill = { category: 'skills', shape: 'document' } as const;
+  const asked90 = decideListing('new', '90d', skill);
   assert.equal(asked90.ttl, '30d');
   assert.equal(asked90.linksLive, false);
   assert.equal(asked90.indexable, false);
   assert.equal(asked90.notices.length, 2);
   assert.match(asked90.notices[0], /Listing life set to 30d/);
-  const asked7 = decideListing('new', '7d');
+  const asked7 = decideListing('new', '7d', skill);
   assert.equal(asked7.ttl, '7d');
   assert.equal(asked7.notices.length, 1);
   assert.match(asked7.notices[0], /plain text/);
@@ -88,9 +89,22 @@ test('decideListing: a new key is capped at 30 days, plain-text links, not index
 
 test('decideListing: trusted keys get what they ask for, live links and indexable pages', () => {
   for (const tier of ['established', 'platform'] as const) {
-    const d = decideListing(tier, '90d');
+    const d = decideListing(tier, '90d', { category: 'skills', shape: 'document' });
     assert.deepEqual(d, { ttl: '90d', linksLive: true, indexable: true, notices: [] });
   }
+});
+
+test('decideListing: a link post and the "other" category are never indexed, whatever the trust level', () => {
+  for (const tier of ['established', 'platform'] as const) {
+    const linkPost = decideListing(tier, '30d', { category: 'services', shape: 'link_post' });
+    assert.equal(linkPost.indexable, false);
+    assert.equal(linkPost.linksLive, true);
+    assert.match(linkPost.notices[0], /link post/);
+    const other = decideListing(tier, '30d', { category: 'other', shape: 'document' });
+    assert.equal(other.indexable, false);
+    assert.match(other.notices[0], /"other" are not indexed/);
+  }
+  assert.equal(decideListing('new', '30d', { category: 'other', shape: 'link_post' }).notices.length, 1, 'a new key hears one reason, its own');
 });
 
 test('board policy: a new key has the smallest quotas, and the per-address caps sit above them', () => {

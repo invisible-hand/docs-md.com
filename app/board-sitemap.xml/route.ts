@@ -27,7 +27,9 @@ export async function GET() {
       ...indexable.map((l) => ({ loc: `${BASE}/board/${l.category}/${l.id}`, lastmod: day(l.created_at) })),
     ];
   } catch (error) {
+    // An empty sitemap would tell a search engine that every listing is gone. Say "try later" instead.
     console.error('Could not build the board sitemap:', error);
+    return new Response('The board sitemap cannot be built at the moment.\n', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '600', 'Cache-Control': 'no-store' } });
   }
   const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
     .map((u) => `<url><loc>${u.loc}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ''}</url>`)

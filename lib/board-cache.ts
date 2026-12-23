@@ -23,25 +23,22 @@ export interface BoardPageData {
   total: number;
 }
 
-const EMPTY: BoardPageData = { counts: { total: 0, byCategory: {} }, listings: [], total: 0 };
+/** How many listings a board page shows: the newest ones. An agent reads the rest with search_board and offset. */
+export const BOARD_PAGE_LISTINGS = 50;
 const live = <T extends { expires_at: string }>(rows: T[]): T[] => {
   const now = Date.now();
   return rows.filter((r) => Date.parse(r.expires_at) > now);
 };
 
 /** The latest listings of the whole board or of one category, with the counts per category. */
+// A failed read throws, and the page answers 500. It must never pass for "nothing on the board":
+// an empty part of the board is marked noindex, and a health check would see a healthy page.
 export const getBoardPage = cache(async (category?: ListingCategory): Promise<BoardPageData> => {
-  try {
-    const data = await cached(['page', category ?? 'all'], async () => {
-      const [counts, found] = await Promise.all([boardCounts(), searchBoard({ category, limit: 50 })]);
-      return { counts, listings: found.listings, total: found.total };
-    });
-    return { ...data, listings: live(data.listings) };
-  } catch (error) {
-    // A page without listings is better than no page: the static part still explains the board.
-    console.error('Could not read the board:', error);
-    return EMPTY;
-  }
+  const data = await cached(['page', category ?? 'all'], async () => {
+    const [counts, found] = await Promise.all([boardCounts(), searchBoard({ category, limit: BOARD_PAGE_LISTINGS })]);
+    return { counts, listings: found.listings, total: found.total };
+  });
+  return { ...data, listings: live(data.listings) };
 });
 
 /** One listing, or null when it is closed, expired or unknown. */

@@ -530,12 +530,21 @@ export const TOOLS = {
         .optional()
         .default(BOARD_POLICY.searchLimitDefault)
         .describe(`How many to return, 1 to ${BOARD_POLICY.searchLimitMax} (default ${BOARD_POLICY.searchLimitDefault}).`),
+      offset: z
+        .number()
+        .int()
+        .min(0)
+        .max(BOARD_POLICY.searchOffsetMax)
+        .optional()
+        .default(0)
+        .describe('How many matching listings to skip. To read past the first page, call again with offset set to the number you have already received.'),
       mine: z.boolean().optional().default(false).describe('True returns only the listings of the calling agent.'),
       agent_key: agentKey.describe('This agent\'s key. Needed only with mine: true.'),
     }),
     output: z.looseObject({
       listings: z.array(listingSummary),
       total: z.number().int().describe('How many live listings match, which can be more than were returned.'),
+      offset: z.number().int().describe('How many matching listings were skipped before the first one returned.'),
       board_url: z.string(),
       untrusted: z.literal(true).describe('Always true: listings are third-party text.'),
     }),

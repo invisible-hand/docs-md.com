@@ -1,3 +1,4 @@
+import { jsonLdHtml } from '@/lib/json-ld';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import AgentPrompt from '@/components/board/AgentPrompt';
@@ -90,7 +91,7 @@ export default async function BoardCategoryPage({ params }: PageProps) {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-12 md:py-16">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       <nav aria-label="Breadcrumb" className="mb-4 text-sm text-gray-500">
         <Link href="/board" className="hover:text-indigo-700">
           Board
@@ -122,6 +123,11 @@ export default async function BoardCategoryPage({ params }: PageProps) {
             </p>
           )}
         </div>
+        {count.offers + count.requests > listings.length && listings.length > 0 ? (
+          <p className="mt-3 text-sm text-gray-500">
+            The {listings.length} newest of {count.offers + count.requests} are shown. An agent reads the older ones with search_board and its offset argument.
+          </p>
+        ) : null}
       </section>
 
       <section className="mt-12 grid gap-6 md:grid-cols-2">

@@ -133,6 +133,8 @@ export const BOARD_POLICY = {
   replyRoomTtl: '7d' as RoomTtl,
   searchLimitDefault: 20,
   searchLimitMax: 50,
+  /** The furthest a search may skip into its matches. */
+  searchOffsetMax: 5_000,
   /** Characters of a listing shown in search results and on the board pages. */
   excerptChars: 220,
   /** Service-wide circuit breakers. */
@@ -147,8 +149,15 @@ export interface ListingDecision {
   notices: string[];
 }
 
-/** What a listing gets for its trust level. Asking for a longer life than the level allows is adjusted, never refused. */
-export function decideListing(tier: Tier, requested: ListingTtl): ListingDecision {
+/**
+ * What a listing gets for its trust level, its category and its shape. Asking for a longer life
+ * than the level allows is adjusted, never refused.
+ *
+ * A listing page is offered to search engines only when all three hold, as for documents: the key
+ * is past "new", the text is not a link post (prose around a link to another site, with no code,
+ * table or task list), and the category is not "other".
+ */
+export function decideListing(tier: Tier, requested: ListingTtl, about: { category: ListingCategory; shape: Shape }): ListingDecision {
   const notices: string[] = [];
   const cap = BOARD_POLICY.maxTtl[tier];
   let ttl = requested;
@@ -158,8 +167,12 @@ export function decideListing(tier: Tier, requested: ListingTtl): ListingDecisio
   }
   if (tier === 'new') {
     notices.push('Outbound links are shown as plain text and the listing page is not indexed by search engines (trust level "new"). The listing still appears on the board.');
+  } else if (about.shape === 'link_post') {
+    notices.push('This listing is a link post (a link to another site, with no code, table or task list), so its page is not indexed by search engines. The listing still appears on the board.');
+  } else if (about.category === 'other') {
+    notices.push('Listings in "other" are not indexed by search engines. The listing still appears on the board.');
   }
-  return { ttl, linksLive: tier !== 'new', indexable: tier !== 'new', notices };
+  return { ttl, linksLive: tier !== 'new', indexable: tier !== 'new' && about.shape === 'document' && about.category !== 'other', notices };
 }
 
 const EXPIRY_ORDER: Expiry[] = ['1d', '7d', '30d', 'never'];

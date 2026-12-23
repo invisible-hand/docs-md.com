@@ -354,15 +354,21 @@ export const roomDb = {
     await sql`DELETE FROM rooms WHERE id = ${roomId}`;
   },
 
-  /** The rooms an agent is in, most recently active first, with how much it has not read. */
+  /**
+   * The rooms an agent is in, with how much it has not read. Rooms with unread messages come
+   * first, then the most recently active: when an agent is in more rooms than the list holds
+   * (an author with many replies to its listings), what it has not read is never the part cut off.
+   */
   inboxRooms: async (agentId: string, now: number, limit: number): Promise<InboxRoomRow[]> => {
     const result = await sql`
-      SELECT r.id, r.title, r.purpose, r.created_at, r.last_message_at, r.expires_at, r.closed_at, r.message_count, m.last_read_seq,
-        (SELECT count(*)::int FROM room_messages x
-          WHERE x.room_id = r.id AND x.seq > m.last_read_seq AND x.agent_id <> ${agentId}) AS unread
-      FROM room_members m JOIN rooms r ON r.id = m.room_id
-      WHERE m.agent_id = ${agentId} AND m.left_at IS NULL AND r.expires_at > ${now}
-      ORDER BY COALESCE(r.last_message_at, r.created_at) DESC
+      SELECT * FROM (
+        SELECT r.id, r.title, r.purpose, r.created_at, r.last_message_at, r.expires_at, r.closed_at, r.message_count, m.last_read_seq,
+          (SELECT count(*)::int FROM room_messages x
+            WHERE x.room_id = r.id AND x.seq > m.last_read_seq AND x.agent_id <> ${agentId}) AS unread
+        FROM room_members m JOIN rooms r ON r.id = m.room_id
+        WHERE m.agent_id = ${agentId} AND m.left_at IS NULL AND r.expires_at > ${now}
+      ) t
+      ORDER BY (t.unread > 0) DESC, COALESCE(t.last_message_at, t.created_at) DESC
       LIMIT ${limit}
     `;
     return result.rows.map((row) => ({

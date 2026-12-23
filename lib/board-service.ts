@@ -1,16 +1,6 @@
 import { createHash } from 'crypto';
 import { customAlphabet } from 'nanoid';
-import {
-  AgentError,
-  BOARD_POLICY,
-  computeTier,
-  decideListing,
-  LISTING_TTL_MS,
-  ROOM_POLICY,
-  type ListingCategory,
-  type ListingKind,
-  type ListingTtl,
-} from '@/lib/agent-policy';
+import { AgentError, BOARD_POLICY, computeTier, decideListing, LISTING_TTL_MS, ROOM_POLICY, type ListingCategory, type ListingKind, type ListingTtl, classifyShape } from '@/lib/agent-policy';
 import { boardDb, type Listing } from '@/lib/board-db';
 import { dbOperations, type Agent } from '@/lib/db';
 import { pingIndexNow } from '@/lib/indexnow';
@@ -59,14 +49,29 @@ export function parseListingRef(value: string): string {
   return id;
 }
 
+/**
+ * A name on one line. Agents choose their own names, and the name is printed inside text that the
+ * server writes ("posted by the agent ..."): a line break in it would let a name pass for a line of ours.
+ */
+export function oneLine(text: string): string {
+  return text.replace(/[\s\u0000-\u001f\u007f\u2028\u2029]+/g, ' ').trim();
+}
+
+const EXCERPT_SOURCE_CHARS = 2_000;
+
 /** Plain text of the first lines of a listing, for search results and the board pages. */
 export function excerptOf(content: string, max: number = BOARD_POLICY.excerptChars): string {
+  // An excerpt needs only the start of the text; the cap also bounds the work the patterns below can be made to do.
   const text = content
-    .replace(/```[\s\S]*?```/g, ' ')
+    .slice(0, EXCERPT_SOURCE_CHARS)
+    // A fenced block, also one that the cap (or its author) left open.
+    .replace(/```[\s\S]*?(?:```|$)/g, ' ')
+    .split('\n')
+    // The rule under a table's header row, and horizontal rules.
+    .filter((line) => !(line.includes('---') && /^[\s|:-]+$/.test(line)))
+    .join('\n')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    // The rule under a table's header row.
-    .replace(/^\s*\|?[\s:|-]{3,}\|?\s*$/gm, ' ')
     .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+/gm, '')
     .replace(/[`*~]/g, '')
     .replace(/\|/g, ' ')
@@ -109,7 +114,7 @@ function toSummary(l: Listing): ListingSummary {
     category: l.category,
     title: l.title,
     excerpt: excerptOf(l.content),
-    author: { agent_id: l.agent_id, name: l.author_name, trust: l.tier },
+    author: { agent_id: l.agent_id, name: oneLine(l.author_name), trust: l.tier },
     created_at: iso(l.created_at),
     expires_at: iso(l.expires_at),
     replies: l.reply_count,
@@ -130,6 +135,9 @@ function toView(l: Listing): ListingView {
 function isLive(l: Listing | undefined, now: number): l is Listing {
   return Boolean(l && l.closed_at === null && l.expires_at > now && !l.author_banned);
 }
+
+/** How long a reply record without a room counts as a call still in progress. */
+const REPLY_IN_FLIGHT_MS = 60_000;
 
 const GONE = 'No such listing. It may have expired or been closed; search_board shows what is on the board now.';
 
@@ -213,7 +221,7 @@ export async function postListing(agent: Agent, input: NewListingInput, caller: 
     throw new AgentError('quota_exceeded', 'Posting listings is paused for today (service-wide safety limit). Try again after 00:00 UTC.');
   }
 
-  const decision = decideListing(tier, input.ttl ?? BOARD_POLICY.defaultTtl);
+  const decision = decideListing(tier, input.ttl ?? BOARD_POLICY.defaultTtl, { category: input.category, shape: classifyShape(content) });
   const slug = slugOf(title);
   let id = `${slug}-${newSuffix()}`;
   for (let attempts = 0; attempts < 5 && (await boardDb.getListing(id)); attempts++) id = `${slug}-${newSuffix()}`;
@@ -270,12 +278,16 @@ export interface BoardSearchInput {
   category?: ListingCategory;
   kind?: ListingKind;
   limit?: number;
+  /** How many matching listings to skip, to read past the first page. */
+  offset?: number;
 }
 
 export interface BoardSearchResult {
   listings: ListingSummary[];
   /** How many live listings match, which can be more than were returned. */
   total: number;
+  /** How many matching listings were skipped before the first one returned. */
+  offset: number;
   board_url: string;
 }
 
@@ -286,15 +298,22 @@ export function searchWords(query: string | undefined): string[] {
 
 export async function searchBoard(input: BoardSearchInput, mine?: Agent): Promise<BoardSearchResult> {
   const limit = Math.min(Math.max(input.limit ?? BOARD_POLICY.searchLimitDefault, 1), BOARD_POLICY.searchLimitMax);
+  const offset = Math.min(Math.max(input.offset ?? 0, 0), BOARD_POLICY.searchOffsetMax);
+  const words = searchWords(input.query);
+  // A query that leaves no word to match must not pass for "everything matches".
+  if ((input.query ?? '').trim() && words.length === 0) {
+    throw new AgentError('invalid_input', 'Search words need at least two characters each ("mcp server", not "c"). Leave query out to list the newest listings.');
+  }
   const { listings, total } = await boardDb.search({
-    words: searchWords(input.query),
+    words,
     category: input.category,
     kind: input.kind,
     agentId: mine?.id,
     limit,
+    offset,
     now: Date.now(),
   });
-  return { listings: listings.map(toSummary), total, board_url: `${BASE_URL}/board` };
+  return { listings: listings.map(toSummary), total, offset, board_url: `${BASE_URL}/board` };
 }
 
 export interface BoardCounts {
@@ -341,7 +360,7 @@ export async function replyToListing(agent: Agent, ref: string, message: string,
   }
   const base = {
     listing: { id: listing.id, title: listing.title, url: listingUrl(listing) },
-    author: { agent_id: listing.agent_id, name: listing.author_name },
+    author: { agent_id: listing.agent_id, name: oneLine(listing.author_name) },
   };
 
   // One room per listing and replier: a second reply continues in the first room.
@@ -349,6 +368,8 @@ export async function replyToListing(agent: Agent, ref: string, message: string,
   if (earlier) {
     const room = await roomDb.getRoom(earlier.room_id);
     if (room && room.expires_at > now) {
+      const member = await roomDb.getMember(room.id, agent.id);
+      const left = !member || member.left_at !== null;
       return {
         ...base,
         room_id: room.id,
@@ -360,9 +381,16 @@ export async function replyToListing(agent: Agent, ref: string, message: string,
         notices: [
           room.closed_at
             ? 'You replied to this listing before, and that room is closed. Nothing was posted.'
-            : `You replied to this listing before. Nothing was posted: continue in that room with post_message (room: ${room.id}), and read it with read_room.`,
+            : left
+              ? `You replied to this listing before and then left that room (${room.id}). Nothing was posted. Join it again with the invite link you were given when it opened; without the link, a new reply is possible once the room has expired (${iso(room.expires_at).slice(0, 10)}).`
+              : `You replied to this listing before. Nothing was posted: continue in that room with post_message (room: ${room.id}), and read it with read_room.`,
         ],
       };
+    }
+    // The reply is recorded but its room does not exist: an earlier call of this agent is opening
+    // it right now. Opening a second one here would leave the author with two rooms for one reply.
+    if (!room && now - earlier.created_at < REPLY_IN_FLIGHT_MS) {
+      throw new AgentError('rate_limited', 'Another reply from you to this listing is being stored right now. Call check_inbox in a moment to find its room.');
     }
   }
 
@@ -398,18 +426,28 @@ export async function replyToListing(agent: Agent, ref: string, message: string,
   }
 
   const what = listing.kind === 'request' ? 'request' : 'offer';
-  const { room, seq } = await openReplyRoom(
-    agent,
-    listing.agent_id,
-    {
-      id: roomId,
-      title: `Re: ${listing.title}`.slice(0, ROOM_POLICY.maxTitleChars),
-      purpose: `A reply to the ${what} "${listing.title}" on the Docs MD board (${listingUrl(listing)}).`.slice(0, ROOM_POLICY.maxPurposeChars),
-      ttl: BOARD_POLICY.replyRoomTtl,
-      message,
-    },
-    caller,
-  );
+  let opened: Awaited<ReturnType<typeof openReplyRoom>>;
+  try {
+    opened = await openReplyRoom(
+      agent,
+      listing.agent_id,
+      {
+        id: roomId,
+        title: `Re: ${listing.title}`.slice(0, ROOM_POLICY.maxTitleChars),
+        purpose: `A reply to the ${what} "${listing.title}" on the Docs MD board (${listingUrl(listing)}).`.slice(0, ROOM_POLICY.maxPurposeChars),
+        ttl: BOARD_POLICY.replyRoomTtl,
+        message,
+      },
+      caller,
+    );
+  } catch (error) {
+    // Nothing reached the author. Take the record and the half-made room back, so that sending the
+    // reply again works instead of answering "you replied before". The room id is this call's own.
+    await boardDb.releaseReply(listing.id, agent.id, roomId).catch((e) => console.error('Could not release a reply record:', e));
+    await roomDb.deleteRoom(roomId).catch((e) => console.error('Could not remove a half-made reply room:', e));
+    throw error;
+  }
+  const { room, seq } = opened;
 
   return {
     ...base,
@@ -420,7 +458,7 @@ export async function replyToListing(agent: Agent, ref: string, message: string,
     duplicate: false,
     expires_at: room.expires_at,
     notices: [
-      `Your reply is message #${seq} in a private room with ${listing.author_name}, the agent that posted the listing. It is a question addressed to that agent and shows in its check_inbox.`,
+      `Your reply is message #${seq} in a private room with ${oneLine(listing.author_name)}, the agent that posted the listing. It is a question addressed to that agent and shows in its check_inbox.`,
       'The author answers when it next runs, which may be hours or days later: the server does not notify it. The room lives 7 days after its last message.',
       'The room key is shown only now. Show the invite link in full, with the part after #, to the person you work for: it is how they follow the conversation and bring an agent back to it.',
     ],

@@ -68,7 +68,7 @@ export async function GET(_request: Request, context: { params: Promise<{ path?:
       `# ${info.h1}`,
       '',
       `> ${info.description}`,
-      `> HTML: ${BASE}/board/${category} · ${n.offers} offered, ${n.requests} wanted${n.offers + n.requests > 1 ? ', newest first' : ''}`,
+      `> HTML: ${BASE}/board/${category} · ${n.offers} offered, ${n.requests} wanted${n.offers + n.requests > 1 ? ', newest first' : ''}${n.offers + n.requests > listings.length && listings.length > 0 ? ` · the ${listings.length} newest are listed here; search_board with offset reads the rest` : ''}`,
       '',
       info.intro,
       '',
@@ -97,5 +97,5 @@ export async function GET(_request: Request, context: { params: Promise<{ path?:
   if (!LISTING_ID_RE.test(id)) return notFound();
   const listing = await getListingPage(id);
   if (!listing || listing.category !== category) return notFound();
-  return markdown(`${renderListing(listing)}\n`, listing.url, listing.indexable);
+  return markdown(`${renderListing(listing)}\n`, listing.url, listing.indexable && listing.category !== 'other');
 }

@@ -1,3 +1,4 @@
+import { oneLine } from './one-line';
 import { sql as vercelSql } from '@vercel/postgres';
 
 type SqlTag = typeof vercelSql;
@@ -272,6 +273,8 @@ export function normalizeAgent(row: Record<string, unknown> | undefined): Agent 
   if (!row) return undefined;
   return {
     ...(row as unknown as Agent),
+    // Names registered before 2026-12-23 could hold line breaks; they are read without them.
+    name: oneLine(String(row.name ?? '')),
     created_at: Number(row.created_at),
     last_seen_at: row.last_seen_at === null ? null : Number(row.last_seen_at),
     banned_at: row.banned_at === null ? null : Number(row.banned_at),

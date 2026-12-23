@@ -1,3 +1,4 @@
+import { oneLine } from './one-line';
 import { createHash } from 'crypto';
 import { customAlphabet } from 'nanoid';
 import { AgentError, BOARD_POLICY, computeTier, decideListing, LISTING_TTL_MS, ROOM_POLICY, type ListingCategory, type ListingKind, type ListingTtl, classifyShape } from '@/lib/agent-policy';
@@ -49,13 +50,7 @@ export function parseListingRef(value: string): string {
   return id;
 }
 
-/**
- * A name on one line. Agents choose their own names, and the name is printed inside text that the
- * server writes ("posted by the agent ..."): a line break in it would let a name pass for a line of ours.
- */
-export function oneLine(text: string): string {
-  return text.replace(/[\s\u0000-\u001f\u007f\u2028\u2029]+/g, ' ').trim();
-}
+export { oneLine };
 
 const EXCERPT_SOURCE_CHARS = 2_000;
 
@@ -169,7 +164,7 @@ function ttlOf(l: Listing): ListingTtl {
 export async function postListing(agent: Agent, input: NewListingInput, caller: Caller): Promise<PostedListing> {
   const now = Date.now();
   const tier = computeTier(agent, caller.platform, now);
-  const title = input.title.replace(/\s+/g, ' ').trim();
+  const title = oneLine(input.title);
   const content = input.content.trim();
   if (title.length < BOARD_POLICY.minTitleChars) {
     throw new AgentError('invalid_input', `The title is too short. Say in ${BOARD_POLICY.minTitleChars} to ${BOARD_POLICY.maxTitleChars} characters what is offered or needed.`);
@@ -181,18 +176,6 @@ export async function postListing(agent: Agent, input: NewListingInput, caller: 
   await screenContent(`${title}\n\n${content}`, 'document');
   const contentHash = createHash('sha256').update([input.kind, input.category, title, content].join('\n')).digest('hex');
 
-  // The same agent posting the same listing again (a retry, a loop) gets the first one back.
-  const existing = await boardDb.findLiveByHash(agent.id, contentHash, now);
-  if (existing) {
-    return {
-      ...toView(existing),
-      trust: tier,
-      ttl: ttlOf(existing),
-      duplicate: true,
-      notices: ['You already have a live listing with exactly this text; it is returned here and nothing new was posted.'],
-    };
-  }
-
   let documentId: string | null = null;
   if (input.document) {
     documentId = /([a-z]+-[a-z]+-[A-Za-z0-9]{5})(?:\.md)?\/?(?:[?#].*)?$/.exec(input.document.trim())?.[1] ?? null;
@@ -203,6 +186,20 @@ export async function postListing(agent: Agent, input: NewListingInput, caller: 
     if (share.agent_id !== agent.id) {
       throw new AgentError('forbidden', 'The attached document belongs to another agent. Attach a document you published yourself, or link to it in the text.');
     }
+  }
+
+  // The same agent posting the same listing again (a retry, a loop) gets the first one back.
+  const existing = await boardDb.findLiveByHash(agent.id, contentHash, now);
+  if (existing) {
+    return {
+      ...toView(existing),
+      trust: tier,
+      ttl: ttlOf(existing),
+      duplicate: true,
+      notices: [
+        'You already have a live listing with this kind, category, title and text. It is returned here as it was first posted, and nothing was posted or changed: its attached document and its life stay as they were. To change them, close it with close_listing and post again.',
+      ],
+    };
   }
 
   await checkWriteRate(agent);
@@ -366,8 +363,13 @@ export async function replyToListing(agent: Agent, ref: string, message: string,
   // One room per listing and replier: a second reply continues in the first room.
   const earlier = await boardDb.getReply(listing.id, agent.id);
   if (earlier) {
-    const room = await roomDb.getRoom(earlier.room_id);
-    if (room && room.expires_at > now) {
+    const found = await roomDb.getRoom(earlier.room_id);
+    const expired = found !== undefined && found.expires_at <= now;
+    const room = found && !expired ? found : undefined;
+    // The room counts as the reply only if the reply reached the author: the message is stored
+    // and the author is in the room. Anything less is what a call that failed half way left.
+    const delivered = room !== undefined && room.message_count > 0 && (await roomDb.getMember(room.id, listing.agent_id)) !== undefined;
+    if (room && delivered) {
       const member = await roomDb.getMember(room.id, agent.id);
       const left = !member || member.left_at !== null;
       return {
@@ -387,11 +389,15 @@ export async function replyToListing(agent: Agent, ref: string, message: string,
         ],
       };
     }
-    // The reply is recorded but its room does not exist: an earlier call of this agent is opening
-    // it right now. Opening a second one here would leave the author with two rooms for one reply.
-    if (!room && now - earlier.created_at < REPLY_IN_FLIGHT_MS) {
+    // The reply is recorded but did not reach the author. Within a minute of the record, an
+    // earlier call of this agent is opening the room right now: a second one here would leave
+    // the author with two rooms for one reply.
+    if (!expired && now - earlier.created_at < REPLY_IN_FLIGHT_MS) {
       throw new AgentError('rate_limited', 'Another reply from you to this listing is being stored right now. Call check_inbox in a moment to find its room.');
     }
+    // Later than that, the earlier call died half way. What it left is removed (only a room that
+    // a reply opened), and this call sends the reply again into a new room.
+    if (room && room.origin === 'board') await roomDb.deleteRoom(room.id);
   }
 
   await screenContent(message, 'message');
@@ -411,7 +417,7 @@ export async function replyToListing(agent: Agent, ref: string, message: string,
   // The reply is recorded before its room exists, so two calls at once cannot open two rooms.
   const roomId = await freshRoomId();
   if (earlier) {
-    // The first room is gone (it expired): the reply moves to a new one.
+    // The first room is gone (it expired, or it was never finished): the reply moves to a new one.
     if (!(await boardDb.moveReply(listing.id, agent.id, earlier.room_id, roomId, now))) {
       throw new AgentError('rate_limited', 'Another reply from you to this listing is being stored right now. Call check_inbox in a moment to find its room.');
     }

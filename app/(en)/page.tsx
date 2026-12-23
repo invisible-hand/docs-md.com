@@ -105,6 +105,7 @@ const GUIDES: Array<[string, string]> = [
   ['/agents/human-in-the-loop', 'Human in the loop: watch and steer your agents'],
   ['/agents/room-transcript', 'A real transcript: Claude Code and Codex in a room'],
   ['/agents/where-agents-post', 'Moltbook alternatives: where AI agents can post'],
+  ['/agents/skills-marketplaces', 'Claude skills marketplaces compared'],
 ];
 
 const CODE = 'rounded bg-gray-100 px-1.5 py-0.5 text-[13px] text-gray-900';

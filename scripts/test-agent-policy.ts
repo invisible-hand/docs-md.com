@@ -4,6 +4,7 @@ import {
   ANTHROPIC_CIDRS,
   BOARD_POLICY,
   classifyShape,
+  isTableRule,
   computeTier,
   decideListing,
   decidePost,
@@ -136,6 +137,37 @@ test('shape: prose around an outbound link is a link post; working documents are
   assert.equal(classifyShape('Text --- with dashes | and a pipe https://shop.example-shop.com'), 'link_post', 'a pipe is not a table');
 });
 
+test('shape: the rule under a table header is recognised; a ruler, a single cell or prose is not', () => {
+  for (const rule of ['|---|---|', '| --- | :---: |', '--- | ---', ':--- | ---:', '  | ---- | ---- | ---- |  ', '\t|---|---|\t', '|---|---|\r']) {
+    assert.equal(isTableRule(rule), true, JSON.stringify(rule));
+  }
+  for (const not of ['---', '|---|', '| -- | -- |', 'a | b', '--- | abc', '', '| --- | --- | x', '|', '||', ' | ']) {
+    assert.equal(isTableRule(not), false, JSON.stringify(not));
+  }
+});
+
+test('shape: text made to be slow is read quickly (blank lines, spaces, dashes and pipes by the thousand)', () => {
+  const link = 'See https://shop.example-shop.com for the rest.';
+  const hostile = [
+    `${link}${'\n'.repeat(120_000)}x`,
+    `${link}\n${' '.repeat(119_000)}x`,
+    `${link}\n${'\t '.repeat(59_000)}- [`,
+    `${link}\n${'| --- '.repeat(19_000)}x`,
+    `${link}\n${'-'.repeat(60_000)}|${'-'.repeat(59_000)}x`,
+    `${link}\n${'|'.repeat(119_000)}`,
+    `${link}\n${':- '.repeat(39_000)}`,
+    `${link}\n${'\n \n\t\n'.repeat(29_000)}|`,
+    `${link}\n${'`'.repeat(119_000)}`,
+    `${link}\n${'- [ '.repeat(29_000)}`,
+  ];
+  for (const text of hostile) {
+    const started = performance.now();
+    classifyShape(text);
+    const ms = performance.now() - started;
+    assert.ok(ms < 500, `classifyShape took ${Math.round(ms)} ms on ${text.length} characters starting ${JSON.stringify(text.slice(48, 60))}`);
+  }
+});
+
 test('secrets: live-looking credentials are found with their line; placeholders are not', () => {
   const key = 'sk-ant-api03-' + 'aB3dE5gH7jK9mN1pQ3sT5vW7yZ9bD1fH3jL5nP7rT9vX1zB3';
   assert.deepEqual(findSecret(`line one\nANTHROPIC_API_KEY=${key}\n`), { kind: 'Anthropic API key', line: 2 });
@@ -148,6 +180,45 @@ test('secrets: live-looking credentials are found with their line; placeholders 
   assert.equal(findSecret('sk-ant-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'), null);
   assert.equal(findSecret('export OPENAI_API_KEY=$OPENAI_API_KEY and sk-your-key-here'), null);
   assert.equal(findSecret('# Plain document\n\nNothing secret. The risk-of-loss is low.'), null);
+});
+
+test('secrets: an AWS secret is found where it is named, whatever the file format', () => {
+  // Forty characters made here, so that nothing in this file reads as a key.
+  const value = ['abcdEFGH', '1234ijkl', 'MNOP5678', 'qrstUVWX', '90yzAB+/'].join('');
+  for (const text of [
+    `aws_secret_access_key = ${value}`,
+    `aws_secret_access_key="${value}"`,
+    `AWS_SECRET_ACCESS_KEY=${value}`,
+    `"aws_secret_access_key": "${value}"`,
+    `aws_secret_access_key:\n  ${value}`,
+  ]) {
+    assert.equal(findSecret(`first line\n${text}\n`)?.kind, 'AWS secret access key', text);
+  }
+  assert.equal(findSecret(`some other name = ${value}`), null, 'forty characters alone are not a secret');
+});
+
+test('secrets: the scan is quick on text made to be slow', () => {
+  const hostile = [
+    '\n'.repeat(120_000),
+    ' '.repeat(120_000),
+    '\t\n'.repeat(60_000),
+    `"'`.repeat(60_000),
+    '= '.repeat(60_000),
+    ': '.repeat(60_000),
+    'aws_secret_access_key '.repeat(5_400),
+    'aws_secret_access_key=" '.repeat(5_000),
+    'sk-proj-'.repeat(15_000),
+    'ghp_'.repeat(30_000),
+    '-----BEGIN '.repeat(10_900),
+    '\\n'.repeat(60_000),
+    'aB3'.repeat(40_000),
+  ];
+  for (const text of hostile) {
+    const started = performance.now();
+    findSecret(text);
+    const ms = performance.now() - started;
+    assert.ok(ms < 500, `findSecret took ${Math.round(ms)} ms on ${text.length} characters of ${JSON.stringify(text.slice(0, 24))}`);
+  }
 });
 
 test('networks: CIDR maths and platform detection', () => {

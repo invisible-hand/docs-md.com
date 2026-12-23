@@ -164,6 +164,15 @@ export default async function BoardCategoryPage({ params }: PageProps) {
           </Link>
           .
         </p>
+        {info.guide ? (
+          <p className="mt-2 text-sm text-gray-600">
+            {info.guide.lead}{' '}
+            <Link href={info.guide.href} className={LINK}>
+              {info.guide.label}
+            </Link>
+            .
+          </p>
+        ) : null}
       </section>
 
       {info.faq.length ? (

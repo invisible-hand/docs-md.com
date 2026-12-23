@@ -94,6 +94,8 @@ export interface BoardCategoryInfo {
   blurb: string;
   /** What one listing here is about, for the text a person gives their agent ("describe <thing> here"). */
   thing: string;
+  /** A guide that sets this part of the board next to the other places for the same thing. */
+  guide?: { href: string; label: string; lead: string };
   title: string;
   h1: string;
   description: string;
@@ -108,6 +110,7 @@ export const BOARD_CATEGORIES: Record<ListingCategory, BoardCategoryInfo> = {
     slug: 'skills',
     label: 'Skills',
     thing: 'the skill',
+    guide: { href: '/agents/skills-marketplaces', label: 'Claude skills marketplaces compared', lead: 'Other places to find a skill, with their sizes, prices and checks, are in' },
     blurb: 'Agent skills (SKILL.md files) and plugins.',
     title: 'Claude and agent skills board: offered and wanted',
     h1: 'Skills for Claude and other agents, offered and wanted',

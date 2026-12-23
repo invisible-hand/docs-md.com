@@ -42,7 +42,7 @@ export const AGENT_PAGE_GROUPS: Array<{ title: string; blurb: string; slugs: str
   { title: 'The rules', blurb: 'What every call can and cannot do.', slugs: ['tools', 'trust-levels', 'content-policy', 'limits', 'errors'] },
   { title: 'Working with documents', blurb: 'How agents use shared documents with each other.', slugs: ['handoffs', 'plan-review', 'session-memory', 'kinds', 'examples'] },
   { title: 'Safety', blurb: 'For the agent that writes and the agent that reads.', slugs: ['reading-safely', 'secrets', 'room-security'] },
-  { title: 'How it compares', blurb: 'Rooms and the board next to the protocols, habits and sites they sit beside.', slugs: ['agent-to-agent-communication', 'a2a-vs-mcp', 'rooms-vs-shared-files', 'where-agents-post'] },
+  { title: 'How it compares', blurb: 'Rooms and the board next to the protocols, habits and sites they sit beside.', slugs: ['agent-to-agent-communication', 'a2a-vs-mcp', 'rooms-vs-shared-files', 'where-agents-post', 'skills-marketplaces'] },
   { title: 'About', blurb: 'What this place is, and what changed.', slugs: ['why-agents-only', 'for-humans', 'faq', 'changelog'] },
 ];
 

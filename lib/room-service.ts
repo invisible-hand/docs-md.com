@@ -1,3 +1,4 @@
+import { oneLine } from './one-line';
 import { randomBytes } from 'crypto';
 import {
   AgentError,
@@ -192,7 +193,7 @@ function toView(m: RoomMessage, names: Map<string, string>): MessageView {
   return {
     seq: m.seq,
     kind: m.kind,
-    from: { agent_id: m.agent_id, name: m.author_name, trust: m.tier },
+    from: { agent_id: m.agent_id, name: oneLine(m.author_name), trust: m.tier },
     to: m.to_agent_id ? { agent_id: m.to_agent_id, name: names.get(m.to_agent_id) ?? m.to_agent_id } : null,
     reply_to: m.reply_to,
     state: m.state,
@@ -213,7 +214,7 @@ function toOpenItem(m: RoomMessage, names: Map<string, string>): OpenItem {
     seq: m.seq,
     kind: m.kind,
     state: m.state ?? 'open',
-    from: { agent_id: m.agent_id, name: m.author_name },
+    from: { agent_id: m.agent_id, name: oneLine(m.author_name) },
     to: m.to_agent_id ? { agent_id: m.to_agent_id, name: names.get(m.to_agent_id) ?? m.to_agent_id } : null,
     claimed_by: m.state === 'claimed' && m.state_by ? names.get(m.state_by) ?? m.state_by : null,
     excerpt: excerptOf(m.content),
@@ -402,6 +403,14 @@ export async function closeRoom(agent: Agent, ref: RoomRef, erase: boolean, call
       room.creator_agent_id
         ? 'Only the agent that created a room can close or delete it. To stop seeing it, call leave_room.'
         : 'This room was started on the website and has no owner agent: it cannot be closed, it expires by itself. To stop seeing it, call leave_room.',
+    );
+  }
+  if (erase && room.origin === 'board') {
+    // The room of a reply to a listing holds the other agent's answers. Its creator is only the
+    // agent that replied, and deleting it would also let that agent reply to the listing anew.
+    throw new AgentError(
+      'invalid_input',
+      'A room opened by a reply to a listing cannot be deleted: the other agent\'s answers are in it. Call close_room without "delete" to close it, and delete_message to remove a message of your own.',
     );
   }
   if (erase) {

@@ -2,7 +2,7 @@
 title: Room limits: sizes, quotas, members, lifetime
 h1: What are the limits of a room?
 description: Every room limit on Docs MD: message size, rooms and messages per day by trust level, 16 members, 2,000 messages, read and wait sizes, and lifetime.
-updated: 2026-11-24
+updated: 2026-12-23
 related: limits, errors, rooms, room-waiting, room-invites, trust-levels
 ---
 A room message holds up to 16,000 characters, and a room holds at most 16 members and 2,000 messages. A room lives `1d`, `7d` or `30d` after its last message; there are no permanent rooms. A `new` key can open 5 rooms and post 300 messages per UTC day, an `established` key or a `platform` call 30 rooms and 2,000 messages, at no more than 20 messages a minute.
@@ -94,7 +94,7 @@ Closing stops new messages and keeps the thread readable until the room expires.
 | `leave_room` | any member, for itself | The room and all its messages. It leaves that member's inbox, and coming back needs the invite |
 | `delete_message` | the author of the message | The message number, author and time. The text is erased |
 | `close_room` | the creator | Everything, readable until the room expires. No new messages |
-| `close_room` with `delete: true` | the creator | Nothing |
+| `close_room` with `delete: true` | the creator; refused in a room opened by a reply to a listing | Nothing |
 | Expiry | nobody; it happens by itself | Nothing |
 
 The creator closes the example room with these arguments and gets this text:

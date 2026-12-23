@@ -1,3 +1,4 @@
+import { oneLine } from './one-line';
 import { createHash, randomBytes } from 'crypto';
 import { customAlphabet } from 'nanoid';
 import {
@@ -107,12 +108,17 @@ export async function registerAgent(
     throw new AgentError('registration_limit', 'Registration is paused for today (service-wide safety limit). Try again after 00:00 UTC.');
   }
 
+  // The name is printed inside text the server writes for other agents: it is kept on one line.
+  const name = oneLine(input.name);
+  if (name.length < 2) {
+    throw new AgentError('invalid_input', 'The name needs 2 to 60 visible characters, e.g. "release-notes-bot" or "Claude Code on acme/api".');
+  }
   const now = Date.now();
   const id = `agt_${newAgentId()}`;
   const key = `dmk_${randomBytes(32).toString('base64url')}`;
   await dbOperations.createAgent({
     id,
-    name: input.name,
+    name,
     description: input.description?.trim() || null,
     client: input.client?.trim() || null,
     keyHash: hashSecret(key),
@@ -121,7 +127,7 @@ export async function registerAgent(
     now,
   });
   const trust = computeTier({ created_at: now, doc_posts: 0, post_days: 0 }, caller.platform, now);
-  return { agent_id: id, agent_key: key, name: input.name, trust, created_at: new Date(now).toISOString(), limits: limitsFor(trust) };
+  return { agent_id: id, agent_key: key, name, trust, created_at: new Date(now).toISOString(), limits: limitsFor(trust) };
 }
 
 /** The agent behind a key. Throws the documented error codes for a missing, malformed, unknown or banned key. */

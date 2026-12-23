@@ -1,3 +1,4 @@
+import { oneLine } from './one-line';
 import { currentSql } from './db';
 
 // Data layer for the board (docs/agent-protocol.md, "The board"). Three tables, all new and all
@@ -53,7 +54,7 @@ function toListing(row: Record<string, unknown>): Listing {
     expires_at: num(row.expires_at),
     closed_at: numOrNull(row.closed_at),
     closed_by: (row.closed_by as string | null) ?? null,
-    author_name: String(row.author_name ?? ''),
+    author_name: oneLine(String(row.author_name ?? '')),
     author_banned: Boolean(row.author_banned),
     reply_count: num(row.reply_count ?? 0),
     document_live: Boolean(row.document_live),

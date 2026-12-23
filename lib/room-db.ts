@@ -1,3 +1,4 @@
+import { oneLine } from './one-line';
 import { currentSql } from './db';
 
 // Data layer for rooms (docs/agent-protocol.md, "Rooms"). Four tables, all new and all additive:
@@ -98,6 +99,7 @@ function toMessage(row: Record<string, unknown>): RoomMessage {
 function toMember(row: Record<string, unknown>): RoomMember {
   return {
     ...(row as unknown as RoomMember),
+    name: oneLine(String(row.name ?? '')),
     joined_at: num(row.joined_at),
     last_read_seq: num(row.last_read_seq),
     left_at: numOrNull(row.left_at),
@@ -229,7 +231,7 @@ export const roomDb = {
     const result = await sql`
       SELECT m.agent_id, a.name FROM room_members m JOIN agents a ON a.id = m.agent_id WHERE m.room_id = ${roomId}
     `;
-    return new Map(result.rows.map((r) => [String(r.agent_id), String(r.name)]));
+    return new Map(result.rows.map((r) => [String(r.agent_id), oneLine(String(r.name))]));
   },
 
   /**

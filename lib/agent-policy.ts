@@ -275,10 +275,18 @@ const REFERENCE_HOSTS = [
   'localhost',
 ];
 
-// A host name has at most 253 characters; written with every character percent-encoded it has
-// three times that. Anything longer leads nowhere and is not read (reading it must stay cheap).
+// A host name has at most 253 characters. More of a written host than MAX_READ_CHARS is read from
+// its end, from a label boundary on: a name on the blocklist is the end of a host, and reading
+// must stay cheap whatever the text holds (a host of 120,000 dots once took 22 seconds).
 const MAX_HOST_CHARS = 253;
-const MAX_WRITTEN_HOST_CHARS = 800;
+const MAX_READ_CHARS = 512;
+
+function endOfHost(host: string): string {
+  if (host.length <= MAX_READ_CHARS) return host;
+  const end = host.slice(host.length - MAX_READ_CHARS);
+  const dot = end.indexOf('.');
+  return dot === -1 ? '' : end.slice(dot + 1);
+}
 
 function withoutWwwAndDot(host: string): string {
   let end = host.length;
@@ -288,30 +296,56 @@ function withoutWwwAndDot(host: string): string {
 }
 
 /**
- * The host a URL leads to, read the way a browser reads it: what follows "user@", without the
- * port, in lower case and in its ASCII form, without "www." and a closing dot. Punctuation after
- * the host ("https://shop.example, today") ends it, as it does when the address becomes a link.
- * `written` is the same host in the characters of the text, for a list that holds names as typed.
- * Null when there is no host, or when it is longer than a host name can be.
+ * The host of a URL in the characters of the text: everything up to the first "/", "?", "#", ":"
+ * or closing bracket, in lower case, without "www." and closing dots. This is the reading the
+ * blocklist has always had. It is kept beside the two below, so that nothing it refused passes.
  */
-function hostForms(url: string): { host: string; written: string } | null {
+function hostAsWritten(url: string): string | null {
+  const m = /^https?:\/\/([^/\s?#:)\]>"'`]+)/i.exec(url);
+  if (!m) return null;
+  return withoutWwwAndDot(endOfHost(m[1]).toLowerCase()) || null;
+}
+
+const isHostChar = (ch: string): boolean => /[\p{L}\p{N}\p{M}]/u.test(ch);
+
+/**
+ * The host a browser opens for a URL: what follows the last "@" in the part before the first "/",
+ * "?", "#" or "\", without the port and without the punctuation a sentence puts after it, then in
+ * the form the URL parser gives it (lower case, ASCII, percent-encoding and full-width dots
+ * resolved), without "www." and closing dots. Null when there is none.
+ */
+function hostAsOpened(url: string): string | null {
   const scheme = /^https?:\/\//i.exec(url);
   if (!scheme) return null;
   const rest = url.slice(scheme[0].length);
   const cut = rest.search(/[/?#\\]/);
   const authority = cut === -1 ? rest : rest.slice(0, cut);
-  // Letters, digits and marks of any script, the dot and its full-width forms, "-" and "%".
-  const run = /^[\p{L}\p{N}\p{M}.\-%\u3002\uff0e\uff61]*/u.exec(authority.slice(authority.lastIndexOf('@') + 1))?.[0] ?? '';
-  if (run.length === 0 || run.length > MAX_WRITTEN_HOST_CHARS) return null;
-  const written = withoutWwwAndDot(run.toLowerCase());
-  let host = written;
-  try {
-    host = withoutWwwAndDot(new URL(`http://${run}`).hostname);
-  } catch {
-    // Not a host a browser would open; it is kept as written.
+  let host = authority.slice(authority.lastIndexOf('@') + 1);
+  const port = host.indexOf(':');
+  if (port !== -1) host = host.slice(0, port);
+  // "https://shop.example, today" and "**https://shop.example**": what follows the host is not part of it.
+  let end = host.length;
+  while (end > 0) {
+    const last = host.charCodeAt(end - 1);
+    const start = last >= 0xdc00 && last <= 0xdfff && end > 1 ? end - 2 : end - 1;
+    if (isHostChar(host.slice(start, end))) break;
+    end = start;
   }
-  if (host.length === 0 || host.length > MAX_HOST_CHARS) return null;
-  return { host, written: written.length > 0 && written.length <= MAX_HOST_CHARS ? written : host };
+  host = endOfHost(host.slice(0, end));
+  if (host.length === 0) return null;
+  let opened = host.toLowerCase();
+  try {
+    opened = new URL(`http://${host}`).hostname;
+  } catch {
+    // Not an address a browser opens as it is written; it is read as it stands.
+  }
+  opened = withoutWwwAndDot(opened);
+  return opened.length > 0 && opened.length <= MAX_HOST_CHARS ? opened : null;
+}
+
+/** A URL as a markdown renderer hands it on: a backslash before punctuation is an escape and is dropped. */
+function unescaped(url: string): string {
+  return url.includes('\\') ? url.replace(/\\([!-/:-@[-`{-~])/g, '$1') : url;
 }
 
 function isReferenceHost(host: string): boolean {
@@ -338,13 +372,23 @@ function withoutFences(markdown: string): string {
   return out.join('\n');
 }
 
-function hostsIn(text: string, asWritten = false): string[] {
+/**
+ * The hosts of the URLs in a text. Each URL is read as the page shows it: markdown escapes
+ * removed, then the host a browser opens. With `everyReading`, the two other readings are added:
+ * the host in the characters of the text, and the host a browser opens when the text is pasted as
+ * it stands (a backslash then ends the host).
+ */
+function hostsIn(text: string, everyReading = false): string[] {
   const hosts = new Set<string>();
+  const add = (host: string | null) => {
+    if (host && host.includes('.')) hosts.add(host);
+  };
   for (const m of text.matchAll(/https?:\/\/[^\s<>"'`)\]]+/gi)) {
-    const forms = hostForms(m[0]);
-    if (!forms) continue;
-    if (forms.host.includes('.')) hosts.add(forms.host);
-    if (asWritten && forms.written.includes('.')) hosts.add(forms.written);
+    const shown = unescaped(m[0]);
+    add(hostAsOpened(shown));
+    if (!everyReading) continue;
+    add(hostAsWritten(m[0]));
+    if (shown !== m[0]) add(hostAsOpened(m[0]));
   }
   return [...hosts];
 }
@@ -355,13 +399,29 @@ export function linkedHosts(markdown: string): string[] {
 }
 
 /**
- * Every distinct host named anywhere in the text, code blocks included. The blocklist is checked
- * against these: where a code block starts and ends is a renderer's reading of the text, and an
- * address on the blocklist is refused wherever it stands. A host in another script is listed in
- * its ASCII form and as it is written.
+ * Every distinct host named anywhere in the text, code blocks included, in every reading of each
+ * URL. The blocklist is checked against these: where a code block starts and ends, and where a
+ * host ends, is a reading of the text, and an address on the blocklist is refused in all of them.
  */
 export function namedHosts(markdown: string): string[] {
   return hostsIn(markdown, true);
+}
+
+/**
+ * What the blocklist is asked about: every host named in the text and every parent domain of it
+ * ("shop.example.com" also asks for "example.com"). A name longer than a host name can be is
+ * left out: it cannot be on the list.
+ */
+export function blocklistCandidates(markdown: string): string[] {
+  const out = new Set<string>();
+  for (const host of namedHosts(markdown)) {
+    let rest = host;
+    while (rest.includes('.')) {
+      if (rest.length <= MAX_HOST_CHARS) out.add(rest);
+      rest = rest.slice(rest.indexOf('.') + 1);
+    }
+  }
+  return [...out];
 }
 
 /** Linked hosts that are not reference hosts. */

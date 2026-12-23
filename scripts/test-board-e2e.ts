@@ -624,7 +624,7 @@ async function main() {
     const anchored = await send({ share: `${listingUrl}#how-to-reply`, reason: 'spam' });
     const anchoredRow = (await pool.query('SELECT share_id, details FROM share_reports WHERE id = $1', [((await anchored.json()) as { id: number }).id])).rows[0];
     assert.deepEqual([anchoredRow.share_id, anchoredRow.details], [null, 'Listing on the board: pdf-table-reader-ab12cd']);
-    for (const typed of ['pdf-table-reader-ab12cd.md', 'pdf-table-reader-ab12cd#how-to-reply', 'pdf-table-reader-ab12cd/?x=1']) {
+    for (const typed of ['pdf-table-reader-ab12cd.md', 'pdf-table-reader-ab12cd#how-to-reply', 'pdf-table-reader-ab12cd/?x=1', 'board/skills/pdf-table-reader-ab12cd', `${listingUrl}?ref=/board/skills/other-thing-zzzzzz`]) {
       const res2 = await send({ share: typed, reason: 'spam' });
       const typedRow = (await pool.query('SELECT share_id, details FROM share_reports WHERE id = $1', [((await res2.json()) as { id: number }).id])).rows[0];
       assert.deepEqual([typedRow.share_id, typedRow.details], [null, 'Listing on the board: pdf-table-reader-ab12cd'], typed);

@@ -7,7 +7,7 @@ import {
   computeTier,
   decidePost,
   findSecret,
-  namedHosts,
+  blocklistCandidates,
   limitsFor,
   POLICY,
   type Expiry,
@@ -181,13 +181,6 @@ export async function describeAgent(agent: Agent, caller: Caller): Promise<Agent
 // ---------------------------------------------------------------------------
 // Content checks shared by publish and update
 
-function parentDomains(host: string): string[] {
-  const parts = host.split('.');
-  const out: string[] = [];
-  for (let i = 0; i < parts.length - 1; i++) out.push(parts.slice(i).join('.'));
-  return out;
-}
-
 async function checkContent(content: string): Promise<Shape> {
   await screenContent(content, 'document');
   return classifyShape(content);
@@ -207,9 +200,8 @@ export async function screenContent(content: string, where: 'document' | 'messag
         : `Line ${secret.line} looks like a ${secret.kind}. Everyone with the room link can read a message: replace the value with a placeholder (for example the name of the environment variable) and send it again.`,
     );
   }
-  const hosts = namedHosts(content);
-  if (hosts.length > 0) {
-    const candidates = [...new Set(hosts.flatMap(parentDomains))];
+  const candidates = blocklistCandidates(content);
+  if (candidates.length > 0) {
     const blocked = await dbOperations.findBlockedDomains(candidates);
     if (blocked.length > 0) {
       throw new AgentError('blocked_domain', `The text links to ${blocked[0]}, which is on the abuse blocklist. Remove the link and send it again.`);

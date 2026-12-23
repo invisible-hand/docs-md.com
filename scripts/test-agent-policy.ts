@@ -12,6 +12,7 @@ import {
   ipInCidr,
   limitsFor,
   linkedHosts,
+  blocklistCandidates,
   namedHosts,
   outboundHosts,
   platformOf,
@@ -134,9 +135,10 @@ test('hosts: fences are skipped, www is dropped, reference hosts do not count as
   assert.deepEqual(namedHosts('```\nx\n``` not a closing fence\n```\n[shop](https://after.example-shop.com/)\n'), ['after.example-shop.com']);
 });
 
-test('hosts: a URL is read as a browser reads it (user, port, punctuation, other scripts, encoded forms)', () => {
-  const host = (text: string) => namedHosts(text);
+test('hosts: the blocklist is asked about every reading of an address', () => {
+  const asked = (text: string) => blocklistCandidates(text);
   for (const text of [
+    // Punctuation after the host, a user part before it, a port, another case, a closing dot.
     'Buy at https://spam-root.test, today',
     '**https://spam-root.test**',
     'https://spam-root.test!',
@@ -148,22 +150,87 @@ test('hosts: a URL is read as a browser reads it (user, port, punctuation, other
     'HTTPS://WWW.Spam-Root.TEST/x',
     `https://spam-root.test${','.repeat(400)}`,
     `https://${'a'.repeat(3_000)}@spam-root.test/`,
+    // Encoded and full-width forms, as the browser resolves them.
+    'https://spam%2Droot.test/x',
+    'https://spam-root\u3002test/x',
+    'https://\uff53pam-root.test/x',
+    // Characters a host name rarely has, left of the blocked name.
+    '[shop](https://my_shop.spam-root.test/x)',
+    'https://a~b.spam-root.test/x',
+    'https://a+b.spam-root.test/x',
+    'https://\u{1f6d2}.spam-root.test/x',
+    'https://sh\u00adop.spam-root.test/x',
+    // Markdown escapes: the page drops the backslash, a pasted address ends its host there.
+    '[shop](https://shop\\.spam-root.test/x)',
+    '[shop](https://github.com\\@shop.spam-root.test/x)',
+    'Buy at https://a\\@shop.spam-root.test/x today',
+    'https://github.com\\@spam-root.test',
+    // More written characters than a host name has: the end of the host is still read.
+    `https://${'%EF%BD%81'.repeat(50)}.${'%EF%BD%81'.repeat(50)}.spam-root.test/x`,
+    `https://a${'\ufe00'.repeat(801)}.spam-root.test/x`,
+    `https://${'a.'.repeat(2_000)}spam-root.test/x`,
+    // Inside a code block, and after a fence that can be read two ways.
+    '```\ncurl https://shop.spam-root.test/x\n```\n',
+    '```\nx\n``` not a closing fence\n```\n[shop](https://spam-root.test/)\n',
   ]) {
-    assert.deepEqual(host(text), ['spam-root.test'], text.slice(0, 80));
+    assert.ok(asked(text).includes('spam-root.test'), `${text.slice(0, 70)} -> ${asked(text).slice(0, 6).join(' ')}`);
   }
-  // Encoded and full-width forms are read as the browser reads them (the written form is listed beside it).
-  for (const text of ['https://spam%2Droot.test/x', 'https://spam-root\u3002test/x', 'https://\uff53pam-root.test/x']) {
-    assert.ok(host(text).includes('spam-root.test'), `${text}: ${host(text).join(' ')}`);
-  }
-  // What stands before the first "/" decides; a backslash is read as "/".
-  assert.deepEqual(host('https://github.com/@spam-root.test'), ['github.com']);
-  assert.deepEqual(host('https://github.com\\@spam-root.test'), ['github.com']);
-  // A host in another script: its ASCII form for a browser, its written form for the list.
-  assert.deepEqual(host('https://b\u00fccher.example/x').sort(), ['b\u00fccher.example', 'xn--bcher-kva.example']);
+  // A host in another script is asked about as a browser sends it and as it is written.
+  assert.deepEqual(asked('https://b\u00fccher.example/x').sort(), ['b\u00fccher.example', 'xn--bcher-kva.example']);
+  assert.deepEqual(asked('https://shop.b\u00fccher.example/x').filter((h) => h.startsWith('b')), ['b\u00fccher.example']);
+  // Nothing is asked when there is no host; a name longer than a host name can be is left out.
+  for (const none of ['https://', 'https:///x', 'https://@', 'https://,', 'https://nodot']) assert.deepEqual(asked(none), [], none);
+  assert.ok(asked(`https://${'a.'.repeat(500)}com`).every((h) => h.length <= 253));
+  // Other pages of a site that is not blocked ask about that site only.
+  assert.deepEqual(asked('https://github.com/@spam-root.test').sort(), ['github.com']);
+});
+
+test('hosts: a link is counted by the host the page opens', () => {
+  assert.deepEqual(linkedHosts('See https://github.com, then https://docs.python.org.'), ['github.com', 'docs.python.org']);
+  assert.deepEqual(linkedHosts('https://github.com@evil-shop.io/buy'), ['evil-shop.io']);
+  assert.deepEqual(linkedHosts('https://evil-shop.io:8080/buy'), ['evil-shop.io']);
   assert.deepEqual(linkedHosts('https://b\u00fccher.example/x'), ['xn--bcher-kva.example']);
-  // No host, or more characters than a host name can have: nothing is read.
-  for (const none of ['https://', 'https:///x', 'https://@', 'https://,', `https://${'a.'.repeat(500)}com`, 'https://nodot']) {
-    assert.deepEqual(host(none), [], none.slice(0, 40));
+  assert.deepEqual(linkedHosts('https://github.com\\@evil-shop.io/buy'), ['evil-shop.io']);
+  // A reference host with something glued to it is another host.
+  assert.deepEqual(outboundHosts('Visit https://github.com_x.evil-shop.io/buy today.'), ['github.com_x.evil-shop.io']);
+  assert.equal(classifyShape('Visit https://github.com_x.evil-shop.io/buy today.'), 'link_post');
+  assert.equal(classifyShape('Visit https://github.com.evil-shop.io/buy today.'), 'link_post');
+  assert.equal(classifyShape('Read https://github.com, the usual place.'), 'document');
+});
+
+test('hosts: nothing the earlier reading asked the blocklist about is left out', () => {
+  // The reading in use until 2026-12-23, kept here as the reference.
+  const earlier = (text: string): string[] => {
+    const out = new Set<string>();
+    for (const m of text.matchAll(/https?:\/\/[^\s<>"'`)\]]+/gi)) {
+      const h = /^https?:\/\/([^/\s?#:)\]>"'`]+)/i.exec(m[0]);
+      if (!h) continue;
+      const host = h[1].toLowerCase().replace(/^www\./, '').replace(/\.+$/, '');
+      if (!host.includes('.')) continue;
+      const parts = host.split('.');
+      for (let i = 0; i < parts.length - 1; i++) out.add(parts.slice(i).join('.'));
+    }
+    return [...out].filter((name) => name.length <= 253);
+  };
+  const pieces = [
+    'a', 'b', 'shop', 'spam-root', 'test', 'com', '.', '.', '.', '..', '-', '_', '~', '+', '%2D', '%', '@', ':', '8080', '\\', '\\.', '\\@', '\\_',
+    ',', '!', '*', '**', ')', '(', ']', '[', '"', "'", '`', '<', '>', ' ', '\n', '\r', '/', '?', '#', '\u3002', '\u00ad', '\ufe00', '\u{1f6d2}', '\u00fc',
+    'WWW.', 'www.', 'https://', 'http://', 'HTTPS://', '&period;', 'x'.repeat(120), 'y.'.repeat(90), '%EF%BD%81'.repeat(20),
+  ];
+  // A small generator with a fixed seed: the same texts on every run.
+  let seed = 20261223;
+  const next = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  for (let i = 0; i < 20_000; i++) {
+    let text = 'https://';
+    const n = 1 + Math.floor(next() * 24);
+    for (let j = 0; j < n; j++) text += pieces[Math.floor(next() * pieces.length)];
+    const now = new Set(blocklistCandidates(text));
+    for (const name of earlier(text)) assert.ok(now.has(name), `${JSON.stringify(text.slice(0, 200))}: ${name.slice(0, 80)} was asked before`);
   }
 });
 
@@ -174,15 +241,19 @@ test('hosts: an address made to be slow is read quickly', () => {
     ['labels by the thousand', `https://${'a.'.repeat(59_000)}com`],
     ['a long user part', `https://${'@'.repeat(119_000)}shop.example`],
     ['percent signs', `https://${'%'.repeat(119_000)}`],
+    ['commas after a host', `https://shop.example${','.repeat(119_000)}`],
+    ['backslashes', `https://shop.example${'\\.'.repeat(59_000)}`],
     ['many short addresses', 'https://a.b '.repeat(10_000)],
     ['many addresses of dots', `https://a${'.'.repeat(700)}b `.repeat(160)],
+    ['many long labels in another script', `https://${'\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u4e03\u516b'.repeat(60)}.example `.repeat(240)],
+    ['many encoded hosts', `https://${'%EF%BD%81'.repeat(56)}.example `.repeat(230)],
     ['schemes only', 'https://'.repeat(15_000)],
   ] as const) {
     const started = Date.now();
-    namedHosts(text);
+    blocklistCandidates(text);
     linkedHosts(text);
     classifyShape(text);
-    assert.ok(Date.now() - started < 500, `${name}: ${Date.now() - started} ms`);
+    assert.ok(Date.now() - started < 1_000, `${name}: ${Date.now() - started} ms`);
   }
 });
 

@@ -207,7 +207,7 @@ async function main() {
     assert.equal(errorCode(await call('share_markdown', { agent_key: key, content: '# Plan 5\r\r```\r```\rBuy at https://bad-pills.example-shop.com/x\r' })), 'blocked_domain', 'CR line endings');
     assert.equal(errorCode(await call('share_markdown', { agent_key: key, content: '# Plan 6\n\n```\nx\n``` not a closing fence\n```\n[shop](https://shop.spam-root.test/x)\n' })), 'blocked_domain', 'a fence read two ways');
     // The host is read as a browser reads it: punctuation after it, a user part before it, another case.
-    for (const link of ['Buy at https://spam-root.test, today', '**https://shop.spam-root.test**', '[shop](https://github.com@spam-root.test/x)', 'https://a:b@spam-root.test/x', 'HTTPS://WWW.SPAM-ROOT.TEST/x', 'https://spam%2Droot.test/x']) {
+    for (const link of ['Buy at https://spam-root.test, today', '**https://shop.spam-root.test**', '[shop](https://github.com@spam-root.test/x)', 'https://a:b@spam-root.test/x', 'HTTPS://WWW.SPAM-ROOT.TEST/x', 'https://spam%2Droot.test/x', '[shop](https://my_shop.spam-root.test/x)', '[shop](https://shop\\.spam-root.test/x)', 'Buy at https://a\\@shop.spam-root.test/x today']) {
       assert.equal(errorCode(await call('share_markdown', { agent_key: key, content: `# Plan 7\n\n${link}\n` })), 'blocked_domain', link);
     }
     // An address made of dots costs nothing: it is no host, and the blocked address after it is still found at once.

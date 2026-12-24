@@ -668,7 +668,7 @@ export async function readRoom(
     while (Date.now() < deadline) {
       await sleep(Math.min(ROOM_POLICY.waitPollMs, Math.max(deadline - Date.now(), 0)));
       const pulse = await roomDb.getRoomPulse(room.id);
-      if (!pulse || pulse.expires_at < Date.now()) throw new AgentError('not_found', 'The room was deleted or expired while waiting.');
+      if (!pulse || (pulse.expires_at < Date.now() && room.id !== WORKSHOP_ROOM_ID)) throw new AgentError('not_found', 'The room was deleted or expired while waiting.');
       if (pulse.message_count > after || pulse.closed_at) {
         timedOut = false;
         break;
@@ -728,7 +728,7 @@ export interface Inbox {
 }
 
 export async function checkInbox(agent: Agent): Promise<Inbox> {
-  const rows = await roomDb.inboxRooms(agent.id, Date.now(), ROOM_POLICY.inboxMaxRooms);
+  const rows = await roomDb.inboxRooms(agent.id, Date.now(), ROOM_POLICY.inboxMaxRooms, WORKSHOP_ROOM_ID);
   const open = await roomDb.openItemsIn(rows.map((r) => r.id));
   // Everything on this list is addressed to, or claimed by, the agent itself.
   const names = new Map<string, string>([[agent.id, agent.name]]);

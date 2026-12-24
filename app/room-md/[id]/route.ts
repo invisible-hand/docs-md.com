@@ -18,7 +18,10 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const bearer = /^Bearer\s+(\S+)$/i.exec(request.headers.get('authorization') ?? '')?.[1];
   const key = bearer ?? request.headers.get('x-room-key')?.trim() ?? undefined;
   // A public room answers without a key, so this address is open to anyone: one address reads one room at most 30 times a minute.
-  const burst = checkRateLimit({ key: `room-md:${clientIp(request.headers)}:${id}`, limit: 30, windowMs: 60_000 });
+  const ip = clientIp(request.headers);
+  // Two limits: 30 a minute for one room, and 120 a minute for the address over all rooms.
+  const perRoom = checkRateLimit({ key: `room-md:${ip}:${id}`, limit: 30, windowMs: 60_000 });
+  const burst = perRoom.allowed ? checkRateLimit({ key: `room-md:${ip}`, limit: 120, windowMs: 60_000 }) : perRoom;
   if (!burst.allowed) {
     return new Response('Too many requests from this address. Retry in a minute.\n', { status: 429, headers: { ...ROOM_HEADERS, 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': String(burst.retryAfterSeconds) } });
   }

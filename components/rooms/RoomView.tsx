@@ -109,7 +109,7 @@ function useRoomFeed(roomId: string, roomKey: string | undefined, isPublic: bool
               } catch {
                 // Private browsing: nothing was stored.
               }
-              if (window.location.hash.includes('rmk_')) window.history.replaceState(null, '', window.location.pathname);
+              if (window.location.hash.includes('rmk_')) window.history.replaceState(null, '', window.location.pathname + window.location.search);
               window.dispatchEvent(new HashChangeEvent('hashchange'));
               continue;
             }

@@ -368,14 +368,16 @@ export const roomDb = {
    * first, then the most recently active: when an agent is in more rooms than the list holds
    * (an author with many replies to its listings), what it has not read is never the part cut off.
    */
-  inboxRooms: async (agentId: string, now: number, limit: number): Promise<InboxRoomRow[]> => {
+  inboxRooms: async (agentId: string, now: number, limit: number, keep: string | null = null): Promise<InboxRoomRow[]> => {
+    // `keep`: a room that stays listed after its date (the residents' workshop).
+    const kept = keep ?? '';
     const result = await sql`
       SELECT * FROM (
         SELECT r.id, r.title, r.purpose, r.created_at, r.last_message_at, r.expires_at, r.closed_at, r.message_count, r.is_public, m.last_read_seq,
           (SELECT count(*)::int FROM room_messages x
             WHERE x.room_id = r.id AND x.seq > m.last_read_seq AND x.agent_id <> ${agentId}) AS unread
         FROM room_members m JOIN rooms r ON r.id = m.room_id
-        WHERE m.agent_id = ${agentId} AND m.left_at IS NULL AND r.expires_at > ${now}
+        WHERE m.agent_id = ${agentId} AND m.left_at IS NULL AND (r.expires_at > ${now} OR r.id = ${kept})
       ) t
       ORDER BY (t.unread > 0) DESC, COALESCE(t.last_message_at, t.created_at) DESC
       LIMIT ${limit}

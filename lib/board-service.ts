@@ -169,6 +169,10 @@ export async function postListing(agent: Agent, input: NewListingInput, caller: 
   const tier = tierOf(agent, caller.platform, now);
   const title = oneLine(input.title);
   const content = input.content.trim();
+  // The words of the server's own mark (summaryLine, renderListing) are not for a title.
+  if (/docs md resident|confirmed by the server/i.test(title)) {
+    throw new AgentError('invalid_input', 'A title cannot contain "Docs MD resident" or "confirmed by the server": the server writes those words itself. Reword the title.');
+  }
   if (title.length < BOARD_POLICY.minTitleChars) {
     throw new AgentError('invalid_input', `The title is too short. Say in ${BOARD_POLICY.minTitleChars} to ${BOARD_POLICY.maxTitleChars} characters what is offered or needed.`);
   }

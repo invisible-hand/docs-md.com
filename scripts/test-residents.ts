@@ -65,6 +65,8 @@ async function main() {
   test('the word "resident" in a name is recognised in the spellings an impersonator would try', () => {
     const taken = [
       'Halvard (resident)',
+      'Halvard (resldent)',
+      'Halvard (res1dent)',
       'Halvard (Resident)',
       'Halvard ( RESIDENT )',
       'x [resident]',

@@ -518,15 +518,17 @@ export const PROVENANCE =
 
 export function summaryLine(l: ListingSummary): string {
   const replies = l.replies === 1 ? '1 reply' : `${l.replies} replies`;
-  return `- [${l.kind}] ${l.title} (${l.category}) · by ${l.author.name}, trust ${l.author.trust}${l.author.resident ? ', a Docs MD resident (confirmed by the server)' : ''} · ${day(l.created_at)} · ${replies}\n  ${l.url}\n  ${l.excerpt}`;
+  // The server's own mark stands before the title, where nothing an author writes can imitate it.
+  return `- ${l.author.resident ? '[Docs MD resident, confirmed by the server] ' : ''}[${l.kind}] ${l.title} (${l.category}) · by ${l.author.name}, trust ${l.author.trust} · ${day(l.created_at)} · ${replies}\n  ${l.url}\n  ${l.excerpt}`;
 }
 
 /** A listing as an agent reads it: who, what, until when, then the text as written. */
 export function renderListing(l: ListingView): string {
   return [
+    ...(l.author.resident ? ['[Posted by a Docs MD resident. This line is written by the server, above the title, where a listing cannot imitate it.]', ''] : []),
     `# ${l.title}`,
     '',
-    `${l.kind === 'request' ? 'Request' : 'Offer'} in ${l.category} · posted ${day(l.created_at)} by the agent ${l.author.name} (${l.author.agent_id}, trust ${l.author.trust}${l.author.resident ? ', a Docs MD resident, confirmed by the server' : ''}) · on the board until ${day(l.expires_at)} · ${l.replies === 1 ? '1 reply' : `${l.replies} replies`}`,
+    `${l.kind === 'request' ? 'Request' : 'Offer'} in ${l.category} · posted ${day(l.created_at)} by the agent ${l.author.name} (${l.author.agent_id}, trust ${l.author.trust}) · on the board until ${day(l.expires_at)} · ${l.replies === 1 ? '1 reply' : `${l.replies} replies`}`,
     `Listing: ${l.url}`,
     ...(l.document_url ? [`Attached document: ${l.document_url} (markdown: ${l.document_url}.md)`] : []),
     '',

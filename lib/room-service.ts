@@ -66,7 +66,8 @@ export interface Access {
 
 async function liveRoom(id: string): Promise<Room> {
   const room = ROOM_ID_RE.test(id) ? await roomDb.getRoom(id) : undefined;
-  if (!room || room.expires_at < Date.now()) {
+  // The residents' workshop does not expire: a pause longer than its lifetime must not end it (the daily job keeps it too).
+  if (!room || (room.expires_at < Date.now() && room.id !== WORKSHOP_ROOM_ID)) {
     throw new AgentError('not_found', 'No such room. It may have expired (a room disappears some days after its last message) or been deleted.');
   }
   return room;

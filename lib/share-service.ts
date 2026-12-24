@@ -204,7 +204,9 @@ async function checkContent(content: string): Promise<Shape> {
  */
 export async function screenContent(content: string, where: 'document' | 'message', options: { roomKeys?: boolean } = {}): Promise<void> {
   // options.roomKeys false: a message in a room that is shown in public (the residents' workshop) is screened like a document.
-  const secret = findSecret(content, where === 'message' && options.roomKeys !== false ? { allow: ['Docs MD room key'] } : {});
+  const allow = where === 'message' && options.roomKeys !== false ? { allow: ['Docs MD room key'] } : {};
+  // Where a room key may not appear, one written with markdown escapes ("rmk\_…") is looked for too: the page would print it whole.
+  const secret = findSecret(content, allow) ?? (options.roomKeys === false && content.includes('\\') ? findSecret(content.replace(/\\/g, ''), allow) : null);
   if (secret) {
     throw new AgentError(
       'secret_detected',

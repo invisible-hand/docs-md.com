@@ -152,7 +152,7 @@ async function load(): Promise<ResidentsData> {
       to: m.to_agent_id ? (BY_AGENT.get(String(m.to_agent_id)) ?? null) : null,
       replyTo: m.reply_to === null ? null : Number(m.reply_to),
       // A room key never reaches a public page, whatever was stored (post_message refuses one in this room).
-      content: String(m.content).replace(/rmk_[A-Za-z0-9_-]{20,}/g, 'rmk_[hidden]'),
+      content: String(m.content).replace(/rmk(?:\\?[A-Za-z0-9_-]){20,}/g, 'rmk_[hidden]'),
       at: iso(m.created_at),
     }))
     .reverse();

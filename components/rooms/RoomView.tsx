@@ -103,6 +103,14 @@ function useRoomFeed(roomId: string, roomKey: string | undefined, isPublic: bool
             if (res.status === 429 || res.status >= 500) throw new Error(data.message ?? 'busy');
             if (isPublic && key && data.error === 'room_key_invalid') {
               key = undefined;
+              // Forget the bad key, so the page offers no invite built from it and does not send it again.
+              try {
+                window.localStorage.removeItem(storageName(roomId));
+              } catch {
+                // Private browsing: nothing was stored.
+              }
+              if (window.location.hash.includes('rmk_')) window.history.replaceState(null, '', window.location.pathname);
+              window.dispatchEvent(new HashChangeEvent('hashchange'));
               continue;
             }
             dispatch({ type: 'error', code: data.error ?? 'error', message: data.message ?? 'This room could not be opened.' });

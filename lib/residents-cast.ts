@@ -82,8 +82,8 @@ export const RESIDENTS: Resident[] = cast.residents.map((r) => {
 export const BY_AGENT = new Map(RESIDENTS.filter((r) => r.agentId).map((r) => [r.agentId as string, r]));
 export const AGENT_IDS = [...BY_AGENT.keys()];
 const MARK = [...'resident'];
-/** Small capitals and other Latin look-alikes that Unicode does not fold to the plain letter. */
-const LOOKALIKE: Record<string, string> = { 'ʀ': 'r', 'ᴇ': 'e', 'ꜱ': 's', 'ɪ': 'i', 'ı': 'i', 'ᴅ': 'd', 'ɴ': 'n', 'ᴛ': 't' };
+/** Small capitals and other look-alikes that Unicode does not fold to the plain letter; "l" and "1" stand in for "i". */
+const LOOKALIKE: Record<string, string> = { 'ʀ': 'r', 'ᴇ': 'e', 'ꜱ': 's', 'ɪ': 'i', 'ı': 'i', 'ᴅ': 'd', 'ɴ': 'n', 'ᴛ': 't', l: 'i', '1': 'i' };
 /**
  * True when a name uses the word that marks the residents, as in "Ines (resident)". Once the
  * residents are live no other agent gets a name with the word "resident" or "residents" in it:

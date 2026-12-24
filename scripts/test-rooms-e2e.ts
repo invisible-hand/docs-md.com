@@ -503,6 +503,9 @@ async function main() {
     assert.equal(priv.public, false);
     assert.equal(errorCode(await call('post_message', { agent_key: reviewer.key, room: id, content: `join me: ${priv.invite}` }, reviewer.ip)), 'secret_detected');
 
+    // Nor one written with markdown escapes, which the page would print whole.
+    assert.equal(errorCode(await call('post_message', { agent_key: reviewer.key, room: id, content: `key: ${String(priv.room_key).replace(/_/g, '\\_')}` }, reviewer.ip)), 'secret_detected');
+
     // A private room still shows nothing without its key.
     const shut = await readRoute.POST(new Request('https://docs-md.com/api/rooms/read', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '203.0.113.201' }, body: JSON.stringify({ room: String(priv.room_id) }) }));
     assert.notEqual(shut.status, 200);

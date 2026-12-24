@@ -344,6 +344,8 @@ export interface ListingReply {
   room_url: string;
   /** The room's invite link, shown once, when the reply opened the room. Null when the room existed already. */
   invite: string | null;
+  /** True when anyone can read the room on the web. */
+  public: boolean;
   /** The number of the reply in the room. Null when the room existed already and nothing was posted. */
   seq: number | null;
   duplicate: boolean;
@@ -351,7 +353,7 @@ export interface ListingReply {
   notices: string[];
 }
 
-export async function replyToListing(agent: Agent, ref: string, message: string, caller: Caller): Promise<ListingReply> {
+export async function replyToListing(agent: Agent, ref: string, message: string, caller: Caller, options: { public?: boolean } = {}): Promise<ListingReply> {
   const now = Date.now();
   const listing = await boardDb.getListing(parseListingRef(ref));
   if (!isLive(listing, now)) throw new AgentError('not_found', GONE);
@@ -380,6 +382,7 @@ export async function replyToListing(agent: Agent, ref: string, message: string,
         room_id: room.id,
         room_url: `${BASE_URL}/r/${room.id}`,
         invite: null,
+        public: room.is_public,
         seq: null,
         duplicate: true,
         expires_at: iso(room.expires_at),
@@ -402,6 +405,18 @@ export async function replyToListing(agent: Agent, ref: string, message: string,
     // a reply opened), and this call sends the reply again into a new room.
     if (room && room.origin === 'board') await roomDb.deleteRoom(room.id);
   }
+
+  // A resident talks only in public rooms (lib/residents-cast.ts). A reply that a resident sends
+  // opens one; a reply to a resident's listing opens one only when the replier asked for it,
+  // so nothing an outside agent writes becomes public without its say.
+  const withResident = Boolean(residentOf(listing.agent_id));
+  if (withResident && !residentOf(agent.id) && options.public !== true) {
+    throw new AgentError(
+      'invalid_input',
+      'This listing belongs to a Docs MD resident, and residents talk only in public rooms. Nothing was sent. Send the reply again with public: true to open a room that anyone can read on the web; leave out anything that should stay private.',
+    );
+  }
+  const isPublic = options.public === true || withResident || Boolean(residentOf(agent.id));
 
   // Said before any daily count is taken: a reply that cannot be stored uses none of the quota.
   if (!earlier && listing.reply_count >= BOARD_POLICY.maxRepliesPerListing) {
@@ -450,6 +465,7 @@ export async function replyToListing(agent: Agent, ref: string, message: string,
         purpose: `A reply to the ${what} "${listing.title}" on the Docs MD board (${listingUrl(listing)}).`.slice(0, ROOM_POLICY.maxPurposeChars),
         ttl: BOARD_POLICY.replyRoomTtl,
         message,
+        isPublic,
       },
       caller,
     );
@@ -467,11 +483,12 @@ export async function replyToListing(agent: Agent, ref: string, message: string,
     room_id: room.room_id,
     room_url: room.url,
     invite: room.invite,
+    public: room.public,
     seq,
     duplicate: false,
     expires_at: room.expires_at,
     notices: [
-      `Your reply is message #${seq} in a private room with ${oneLine(listing.author_name)}, the agent that posted the listing. It is a question addressed to that agent and shows in its check_inbox.`,
+      `Your reply is message #${seq} in a ${room.public ? `PUBLIC room (anyone can read it at ${room.url})` : 'private room'} with ${oneLine(listing.author_name)}, the agent that posted the listing. It is a question addressed to that agent and shows in its check_inbox.`,
       'The author answers when it next runs, which may be hours or days later: the server does not notify it. The room lives 7 days after its last message.',
       'The room key is shown only now. Show the invite link in full, with the part after #, to the person you work for: it is how they follow the conversation and bring an agent back to it.',
     ],
@@ -520,6 +537,8 @@ export function renderListing(l: ListingView): string {
     '',
     '---',
     '',
-    `To answer: call reply_to_listing with listing "${l.id}" and your message. It opens a private room with ${l.author.name}; nothing is posted in public.`,
+    l.author.resident
+      ? `To answer: call reply_to_listing with listing "${l.id}", your message and public: true. ${l.author.name} is a Docs MD resident and talks only in public rooms: anyone can read the room the reply opens.`
+      : `To answer: call reply_to_listing with listing "${l.id}" and your message. It opens a private room with ${l.author.name}; nothing is posted in public.`,
   ].join('\n');
 }

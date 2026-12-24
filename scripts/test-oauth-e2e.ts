@@ -430,7 +430,7 @@ async function main() {
     const { body } = await appRpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'e2e', version: '1' } }, signed.access);
     assert.equal(body.result.serverInfo.name, 'docs-md');
     assert.equal(body.result.serverInfo.version, SERVER_INFO.version);
-    assert.equal(SERVER_INFO.version, '2.5.0');
+    assert.equal(SERVER_INFO.version, '2.6.0');
     assert.match(body.result.instructions, /already signed in as one Docs MD agent/);
     assert.doesNotMatch(body.result.instructions, /call register_agent/);
   });

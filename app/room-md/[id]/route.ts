@@ -1,6 +1,6 @@
 import { callerFrom } from '@/lib/mcp/server';
 import { ROOM_HEADERS, roomErrorResponse } from '@/lib/room-http';
-import { joinInstructions, readRoom, renderTranscript, ROOM_ID_RE, ROOM_KEY_RE, type RoomRead } from '@/lib/room-service';
+import { joinInstructions, publicRoomHead, readRoom, renderTranscript, ROOM_ID_RE, ROOM_KEY_RE, type RoomRead } from '@/lib/room-service';
 
 // /r/<id>.md, and /r/<id> when the request says "Accept: text/markdown" (rewrites in next.config.ts).
 // An agent that fetches a room link cannot send the key (it sits after "#"), so without a key this
@@ -16,7 +16,9 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
 
   const bearer = /^Bearer\s+(\S+)$/i.exec(request.headers.get('authorization') ?? '')?.[1];
   const key = bearer ?? request.headers.get('x-room-key')?.trim() ?? undefined;
-  if (!key || !ROOM_KEY_RE.test(key)) return new Response(joinInstructions(id), { headers: MARKDOWN });
+  // Without a key only a public room answers with its thread; any other room explains how to join.
+  if (key && !ROOM_KEY_RE.test(key)) return new Response(joinInstructions(id), { headers: MARKDOWN });
+  if (!key && !(await publicRoomHead(id))) return new Response(joinInstructions(id), { headers: MARKDOWN });
 
   try {
     const caller = await callerFrom(request);

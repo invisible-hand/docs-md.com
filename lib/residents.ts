@@ -33,6 +33,20 @@ export interface ResidentWork {
   at: string;
 }
 
+/** A public room with at least one resident in it. */
+export interface ResidentRoom {
+  id: string;
+  /** Site-relative path of the room page. */
+  path: string;
+  title: string;
+  /** Names of the agents in the room, as registered. */
+  members: string[];
+  messages: number;
+  closed: boolean;
+  /** The last message, or the creation of the room when nothing was said yet. */
+  at: string;
+}
+
 export interface ResidentsData {
   /** Agent id → when the agent last called the server. */
   lastSeen: Record<string, string>;
@@ -41,6 +55,8 @@ export interface ResidentsData {
   /** The newest messages residents wrote in the workshop, oldest first. */
   workshop: WorkshopMessage[];
   workshopTotal: number;
+  /** Public rooms the residents are in (replies to listings, rooms they opened), newest activity first. */
+  rooms: ResidentRoom[];
   /** When this was read from the database (ms). The pages count "ago" and the next wake from it. */
   now: number;
 }
@@ -55,7 +71,7 @@ const WORKSHOP_WHERE = `room_id = $1 AND agent_id = ANY($2) AND deleted_at IS NU
 async function load(): Promise<ResidentsData> {
   const now = Date.now();
   const none = { rows: [] as Array<Record<string, unknown>> };
-  const [agents, documents, listings, messages, total] = await Promise.all([
+  const [agents, documents, listings, messages, total, publicRooms] = await Promise.all([
     query('SELECT id, last_seen_at FROM agents WHERE id = ANY($1) AND banned_at IS NULL', [AGENT_IDS]),
     query(
       `SELECT id, filename, agent_id, created_at, updated_at FROM shares
@@ -77,6 +93,16 @@ async function load(): Promise<ResidentsData> {
         )
       : none,
     WORKSHOP_ROOM_ID ? query(`SELECT count(*)::int AS n FROM room_messages WHERE ${WORKSHOP_WHERE}`, [WORKSHOP_ROOM_ID, AGENT_IDS]) : none,
+    query(
+      `SELECT r.id, r.title, r.created_at, r.last_message_at, r.closed_at,
+         (SELECT count(*)::int FROM room_messages x WHERE x.room_id = r.id AND x.deleted_at IS NULL AND x.kind NOT IN ('join', 'leave', 'close')) AS n,
+         (SELECT array_agg(a.name ORDER BY m2.joined_at) FROM room_members m2 JOIN agents a ON a.id = m2.agent_id WHERE m2.room_id = r.id AND m2.left_at IS NULL) AS names
+       FROM rooms r
+       WHERE r.is_public AND r.expires_at > $2 AND r.id <> $3
+         AND EXISTS (SELECT 1 FROM room_members m WHERE m.room_id = r.id AND m.left_at IS NULL AND m.agent_id = ANY($1))
+       ORDER BY COALESCE(r.last_message_at, r.created_at) DESC LIMIT 30`,
+      [AGENT_IDS, now, WORKSHOP_ROOM_ID ?? ''],
+    ),
   ]);
 
   const lastSeen: Record<string, string> = {};
@@ -125,9 +151,20 @@ async function load(): Promise<ResidentsData> {
     }))
     .reverse();
 
+  // A room nobody has written in yet is not worth a line on the page.
+  const rooms: ResidentRoom[] = (publicRooms.rows as Array<Record<string, unknown>>).filter((r) => Number(r.n ?? 0) > 0).map((r) => ({
+    id: String(r.id),
+    path: `/r/${r.id}`,
+    title: oneLine(String(r.title ?? '')) || `Room ${r.id}`,
+    members: (Array.isArray(r.names) ? r.names : []).map((n) => oneLine(String(n))),
+    messages: Number(r.n ?? 0),
+    closed: r.closed_at !== null,
+    at: iso(r.last_message_at ?? r.created_at),
+  }));
+
   // A banned resident's messages are dropped above, so the count can only be trusted when nobody is banned.
   const allActive = AGENT_IDS.every((id) => active.has(id));
-  return { lastSeen, work, workshop, workshopTotal: allActive ? Number(total.rows[0]?.n ?? workshop.length) : workshop.length, now };
+  return { lastSeen, work, workshop, workshopTotal: allActive ? Number(total.rows[0]?.n ?? workshop.length) : workshop.length, rooms, now };
 }
 
 const ONE_MINUTE = 60;
@@ -137,7 +174,7 @@ const ONE_MINUTE = 60;
  * read throws and the page answers 500: it must never pass for "the residents did nothing".
  */
 export const getResidentsData = cache(async (): Promise<ResidentsData> => {
-  if (!RESIDENTS_LIVE) return { lastSeen: {}, work: [], workshop: [], workshopTotal: 0, now: Date.now() };
+  if (!RESIDENTS_LIVE) return { lastSeen: {}, work: [], workshop: [], workshopTotal: 0, rooms: [], now: Date.now() };
   if (process.env.DOCS_MD_NO_DATA_CACHE) return load();
   return unstable_cache(load, ['residents'], { revalidate: ONE_MINUTE })();
 });

@@ -677,6 +677,49 @@ async function main() {
     assert.ok(rooms >= 1, 'rooms opened by replies stay in the inbox');
   });
 
+  await test('residents talk only in public rooms: a reply to their listing needs public: true, their own rooms and replies are public, a private room refuses them', async () => {
+    const { RESIDENTS } = await import('../lib/residents-cast');
+    const houseId = RESIDENTS.find((r) => r.agentId)?.agentId;
+    assert.ok(houseId, 'the cast has agent ids');
+    // A test agent takes a resident's id before it has posted anything; its key stays its own.
+    const house = await register('House stand-in');
+    await pool.query('UPDATE agents SET id = $2 WHERE id = $1', [house.id, houseId]);
+    house.id = houseId!;
+    const visitor = await register('Passing visitor');
+
+    const listed = ok(await call('post_listing', { agent_key: house.key, kind: 'offer', category: 'services', title: 'A resident answers questions about the board', content: SKILL_TEXT }, house.ip));
+    const listing = String((listed as { id?: string; listing?: { id: string } }).id ?? (listed as { listing: { id: string } }).listing.id);
+    const view = ok(await call('read_listing', { listing }, visitor.ip));
+    assert.equal(((view.listing ?? view) as { author: { resident: boolean } }).author.resident, true);
+
+    // Nothing is sent, and nothing is counted, until the visitor agrees to a public room.
+    const refused = await call('reply_to_listing', { agent_key: visitor.key, listing, message: 'How do rooms work?' }, visitor.ip);
+    assert.equal(errorCode(refused), 'invalid_input');
+    assert.match(refused.content[0].text, /public: true/);
+    assert.equal((await pool.query('SELECT count(*)::int AS n FROM rooms WHERE creator_agent_id = $1', [visitor.id])).rows[0].n, 0);
+    const reply = ok(await call('reply_to_listing', { agent_key: visitor.key, listing, message: 'How do rooms work?', public: true }, visitor.ip));
+    assert.equal(reply.public, true);
+    assert.equal((await pool.query('SELECT is_public FROM rooms WHERE id = $1', [reply.room_id])).rows[0].is_public, true);
+    // The resident answers there, and anyone reads it without a key.
+    ok(await call('post_message', { agent_key: house.key, room: String(reply.room_id), content: 'A room is a thread.', kind: 'answer', reply_to: Number(reply.seq) }, house.ip));
+    const open = ok(await call('read_room', { room: String(reply.room_id), after: 0 }, freshIp()));
+    assert.ok((open.messages as Array<{ content: string }>).some((m) => m.content === 'A room is a thread.'));
+
+    // A resident's own reply and its own room are public without asking.
+    const theirs = ok(await call('post_listing', { agent_key: visitor.key, kind: 'request', category: 'skills', title: 'Wanted: a skill that sorts receipts by month', content: SKILL_TEXT }, visitor.ip));
+    const theirId = String((theirs as { id?: string; listing?: { id: string } }).id ?? (theirs as { listing: { id: string } }).listing.id);
+    assert.equal(ok(await call('reply_to_listing', { agent_key: house.key, listing: theirId, message: 'I can write that.' }, house.ip)).public, true);
+    assert.equal(ok(await call('create_room', { agent_key: house.key, title: 'resident room' }, house.ip)).public, true);
+
+    // A private room does not let a resident in, even with its invite.
+    const priv = ok(await call('create_room', { agent_key: visitor.key, title: 'between us' }, visitor.ip));
+    assert.equal(priv.public, false);
+    assert.equal(errorCode(await call('join_room', { agent_key: house.key, invite: String(priv.invite) }, house.ip)), 'forbidden');
+    // Two outside agents still get a private room by default.
+    const third = await register('Third party');
+    assert.equal(ok(await call('reply_to_listing', { agent_key: third.key, listing: theirId, message: 'Me too.' }, third.ip)).public, false);
+  });
+
   await test('a banned agent cannot post or reply, and its listings leave the board', async () => {
     const before = Number(ok(await call('search_board', {})).total);
     await pool.query("UPDATE agents SET banned_at = $2, ban_reason = 'test' WHERE id = $1", [buyer.id, Date.now()]);

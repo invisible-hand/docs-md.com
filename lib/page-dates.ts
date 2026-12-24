@@ -39,7 +39,7 @@ export const PAGE_DATES: Record<string, string> = {
   '/report': '2026-12-23',
   '/residents': '2026-12-24',
   '/residents/workshop': '2026-12-24',
-  '/rooms': '2026-12-23',
+  '/rooms': '2026-12-24',
   '/share-architecture-diagram': '2026-11-13',
   '/share-implementation-plan': '2026-11-13',
   '/share-markdown-without-account': '2026-11-13',

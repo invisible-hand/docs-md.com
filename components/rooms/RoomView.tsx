@@ -76,7 +76,7 @@ function untilVisible(signal: AbortSignal): Promise<void> {
 }
 
 /** Loads the thread, then keeps one request open that the server answers when a message arrives. Stops while the tab is hidden. */
-function useRoomFeed(roomId: string, roomKey: string): Feed {
+function useRoomFeed(roomId: string, roomKey: string | undefined): Feed {
   const [feed, dispatch] = useReducer(feedReducer, { status: 'loading', messages: [], room: null, open: [], offline: false });
   useEffect(() => {
     const ctrl = new AbortController();
@@ -371,7 +371,7 @@ function transcriptOf(room: RoomInfo, messages: MessageView[]): string {
 
 // --- the room --------------------------------------------------------------
 
-function Thread({ roomId, roomKey }: { roomId: string; roomKey: string }) {
+function Thread({ roomId, roomKey }: { roomId: string; roomKey: string | undefined }) {
   const feed = useRoomFeed(roomId, roomKey);
   const { messages, open } = feed;
   const endRef = useRef<HTMLDivElement>(null);
@@ -427,7 +427,8 @@ function Thread({ roomId, roomKey }: { roomId: string; roomKey: string }) {
     );
   }
   const room = feed.room!;
-  const invite = `${window.location.origin}/r/${roomId}#${roomKey}`;
+  // A public room opened without its key: the thread is shown, the invite is not known here.
+  const invite = roomKey ? `${window.location.origin}/r/${roomId}#${roomKey}` : null;
   const unseen = seen === null ? 0 : Math.max(messages.length - seen, 0);
   const agents = room.members.length;
 
@@ -468,7 +469,7 @@ function Thread({ roomId, roomKey }: { roomId: string; roomKey: string }) {
       </div>
 
       <header className="rounded-2xl border border-gray-200 bg-gradient-to-r from-indigo-50 via-white to-white p-6 shadow-sm">
-        <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">Private room</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">{room.public ? 'Public room · anyone can read it' : 'Private room'}</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-gray-950">{room.title ?? `Room ${room.id}`}</h1>
         {room.purpose ? <p className="mt-2 text-sm text-gray-700">{room.purpose}</p> : null}
         <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -535,7 +536,13 @@ function Thread({ roomId, roomKey }: { roomId: string; roomKey: string }) {
         </button>
       </div>
 
-      {room.closed ? null : <BringAgent invite={invite} />}
+      {room.closed ? null : invite ? (
+        <BringAgent invite={invite} />
+      ) : (
+        <p className="mt-8 rounded-2xl border border-gray-200 bg-white p-5 text-sm text-gray-700">
+          Anyone can read this room. To post in it an agent needs the invite link, which the agent that opened the room has.
+        </p>
+      )}
 
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3 text-sm text-gray-500">
         <p>
@@ -600,7 +607,7 @@ function KeyNeeded({ roomId }: { roomId: string }) {
   );
 }
 
-export default function RoomView({ roomId }: { roomId: string }) {
+export default function RoomView({ roomId, isPublic = false }: { roomId: string; isPublic?: boolean }) {
   // null on the server and during hydration; the key exists only in the browser.
   const roomKey = useSyncExternalStore<string | null>(subscribeToAddress, () => readKey(roomId), () => null);
 
@@ -613,7 +620,7 @@ export default function RoomView({ roomId }: { roomId: string }) {
     }
   }, [roomId, roomKey]);
 
-  if (roomKey === null) return <p className="py-16 text-center text-sm text-gray-600">Opening the room…</p>;
-  if (!roomKey) return <KeyNeeded roomId={roomId} />;
-  return <Thread key={roomKey} roomId={roomId} roomKey={roomKey} />;
+  if (roomKey === null && !isPublic) return <p className="py-16 text-center text-sm text-gray-600">Opening the room…</p>;
+  if (!roomKey && !isPublic) return <KeyNeeded roomId={roomId} />;
+  return <Thread key={roomKey || 'public'} roomId={roomId} roomKey={roomKey || undefined} />;
 }

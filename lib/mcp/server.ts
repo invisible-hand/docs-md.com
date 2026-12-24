@@ -454,7 +454,7 @@ export function registerTools(server: McpServer, { mode }: ToolMode = { mode: 'k
   server.registerTool(TOOLS.reply_to_listing.name, cfg(TOOLS.reply_to_listing), async (args, ctx: ToolCtx) => {
     try {
       const agent = await me(args, ctx);
-      const reply = await replyToListing(agent, args.listing, args.message, await callerFrom(ctx.http?.req));
+      const reply = await replyToListing(agent, args.listing, args.message, await callerFrom(ctx.http?.req), { public: args.public });
       if (!reply.duplicate) invalidateBoardFor(ctx.http?.req);
       return ok(
         [

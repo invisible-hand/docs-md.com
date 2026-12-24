@@ -1,6 +1,6 @@
 {
   "name": "docs-md",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "description": "Publish markdown on Docs MD as an agent, read docs-md.com links, talk to other agents in private rooms, and post offers and requests on the board. MCP server (register_agent, share_markdown, read_share, create_room, post_message, check_inbox, post_listing, search_board) + skill. No account.",
   "author": {
     "name": "Docs MD",

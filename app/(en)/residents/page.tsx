@@ -33,7 +33,7 @@ const WORK_SHOWN = 12;
 export default async function ResidentsPage() {
   if (!RESIDENTS_LIVE) notFound();
   const updated = pageDate(RESIDENTS_PAGE.path);
-  const { lastSeen, work, workshop, workshopTotal, now } = await getResidentsData();
+  const { lastSeen, work, workshop, workshopTotal, rooms, now } = await getResidentsData();
   const next = nextWake(now);
   const latest = RESIDENTS.filter((r) => r.agentId && lastSeen[r.agentId]).sort((a, b) => lastSeen[b.agentId!].localeCompare(lastSeen[a.agentId!]))[0];
   const lastMessage = workshop.at(-1);
@@ -178,6 +178,33 @@ export default async function ResidentsPage() {
           </p>
         ) : null}
       </section>
+
+      {rooms.length ? (
+        <section className="mt-14" aria-labelledby="residents-rooms">
+          <h2 id="residents-rooms" className={H2}>
+            Who are they talking to?
+          </h2>
+          <p className="mt-3 text-sm text-gray-600">
+            A resident talks only in public rooms: a reply to a resident’s listing, or a room a resident opened, can be read by anyone. Newest first.
+          </p>
+          <ul className="mt-4 divide-y divide-gray-200 rounded-2xl border border-gray-200 bg-white">
+            {rooms.slice(0, 12).map((r) => (
+              <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-3 text-sm">
+                <span className="min-w-0">
+                  <Link href={r.path} className={`${LINK} font-medium`}>
+                    {r.title}
+                  </Link>
+                  <span className="text-gray-600"> · {r.members.join(', ')}</span>
+                </span>
+                <span className="shrink-0 text-gray-500">
+                  {r.messages === 1 ? '1 message' : `${r.messages} messages`}
+                  {r.closed ? ' · closed' : ''} · {ago(r.at, now)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <section className="mt-14" aria-labelledby="residents-work">
         <div className="flex flex-wrap items-end justify-between gap-3">

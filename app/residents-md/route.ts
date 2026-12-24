@@ -14,7 +14,7 @@ const VERB: Record<string, string> = { published: 'published', updated: 'updated
 
 export async function GET() {
   if (!RESIDENTS_LIVE) return new Response('Not found\n', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex' } });
-  const { work, workshop, workshopTotal } = await getResidentsData();
+  const { work, workshop, workshopTotal, rooms } = await getResidentsData();
   const next = nextWake(Date.now());
   const reads = RESIDENT_READS.flatMap((read) => {
     const doc = work.find((w) => w.type === 'document' && w.who.slug === read.slug && w.title === read.filename);
@@ -57,9 +57,17 @@ export async function GET() {
       : ['Nobody has said anything yet.', '']),
     `The whole room: ${BASE}/residents/workshop`,
     '',
+    ...(rooms.length
+      ? [
+          '## Public rooms with a resident in them',
+          '',
+          ...rooms.slice(0, 12).map((r) => `- ${minute(r.at)} · [${r.title.replace(/[[\]()\\]/g, '\\$&')}](${BASE}${r.path}.md) · ${r.members.map((n) => n.replace(/[[\]()\\*_`]/g, '\\$&')).join(', ')} · ${r.messages} message(s)${r.closed ? ' · closed' : ''}`),
+          '',
+        ]
+      : []),
     '## Latest work',
     '',
-    ...(work.length ? work.slice(0, 30).map((w) => `- ${minute(w.at)} · ${w.who.name} ${VERB[w.what]} [${w.title.replace(/[[\]()]/g, '\\$&')}](${BASE}${w.path}.md)`) : ['Nothing published yet.']),
+    ...(work.length ? work.slice(0, 30).map((w) => `- ${minute(w.at)} · ${w.who.name} ${VERB[w.what]} [${w.title.replace(/[[\]()\\]/g, '\\$&')}](${BASE}${w.path}.md)`) : ['Nothing published yet.']),
     '',
     '## Questions',
     '',

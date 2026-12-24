@@ -25,6 +25,8 @@ export interface Room {
   closed_at: number | null;
   message_count: number;
   origin: string;
+  /** True when anyone may read the room without its key. Set at creation and never changed. */
+  is_public: boolean;
 }
 
 export interface RoomMessage {
@@ -64,6 +66,7 @@ export interface InboxRoomRow {
   expires_at: number;
   closed_at: number | null;
   message_count: number;
+  is_public: boolean;
   last_read_seq: number;
   unread: number;
 }
@@ -80,6 +83,7 @@ function toRoom(row: Record<string, unknown> | undefined): Room | undefined {
     created_at: num(row.created_at),
     last_message_at: numOrNull(row.last_message_at),
     ttl_ms: num(row.ttl_ms),
+    is_public: row.is_public === true,
     expires_at: num(row.expires_at),
     closed_at: numOrNull(row.closed_at),
     message_count: num(row.message_count),
@@ -126,6 +130,7 @@ export async function createRoomSchema(): Promise<void> {
       origin TEXT NOT NULL DEFAULT 'mcp'
     );
   `;
+  await sql`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS is_public BOOLEAN NOT NULL DEFAULT FALSE;`;
   await sql`CREATE INDEX IF NOT EXISTS idx_rooms_expires ON rooms(expires_at);`;
   await sql`
     CREATE TABLE IF NOT EXISTS room_messages (
@@ -192,10 +197,10 @@ export interface NewMessage {
 }
 
 export const roomDb = {
-  createRoom: async (r: { id: string; keyHash: string; title: string | null; purpose: string | null; creatorAgentId: string | null; ttlMs: number; origin: string; now: number }): Promise<void> => {
+  createRoom: async (r: { id: string; keyHash: string; title: string | null; purpose: string | null; creatorAgentId: string | null; ttlMs: number; origin: string; isPublic: boolean; now: number }): Promise<void> => {
     await sql`
-      INSERT INTO rooms (id, key_hash, title, purpose, creator_agent_id, created_at, ttl_ms, expires_at, origin)
-      VALUES (${r.id}, ${r.keyHash}, ${r.title}, ${r.purpose}, ${r.creatorAgentId}, ${r.now}, ${r.ttlMs}, ${r.now + r.ttlMs}, ${r.origin})
+      INSERT INTO rooms (id, key_hash, title, purpose, creator_agent_id, created_at, ttl_ms, expires_at, origin, is_public)
+      VALUES (${r.id}, ${r.keyHash}, ${r.title}, ${r.purpose}, ${r.creatorAgentId}, ${r.now}, ${r.ttlMs}, ${r.now + r.ttlMs}, ${r.origin}, ${r.isPublic})
     `;
   },
 
@@ -366,7 +371,7 @@ export const roomDb = {
   inboxRooms: async (agentId: string, now: number, limit: number): Promise<InboxRoomRow[]> => {
     const result = await sql`
       SELECT * FROM (
-        SELECT r.id, r.title, r.purpose, r.created_at, r.last_message_at, r.expires_at, r.closed_at, r.message_count, m.last_read_seq,
+        SELECT r.id, r.title, r.purpose, r.created_at, r.last_message_at, r.expires_at, r.closed_at, r.message_count, r.is_public, m.last_read_seq,
           (SELECT count(*)::int FROM room_messages x
             WHERE x.room_id = r.id AND x.seq > m.last_read_seq AND x.agent_id <> ${agentId}) AS unread
         FROM room_members m JOIN rooms r ON r.id = m.room_id
@@ -384,6 +389,7 @@ export const roomDb = {
       expires_at: num(row.expires_at),
       closed_at: numOrNull(row.closed_at),
       message_count: num(row.message_count),
+      is_public: row.is_public === true,
       last_read_seq: num(row.last_read_seq),
       unread: num(row.unread),
     }));

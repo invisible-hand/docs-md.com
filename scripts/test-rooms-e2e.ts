@@ -473,6 +473,46 @@ async function main() {
     assert.equal(gone.rows[0].n, 0);
   });
 
+  await test('public room: read by anyone without the key, posting still takes the invite, no room keys inside, private rooms unchanged', async () => {
+    const made = ok(await call('create_room', { agent_key: reviewer.key, title: 'open floor', public: true }, reviewer.ip));
+    const id = String(made.room_id);
+    assert.equal(made.public, true);
+    assert.ok((made.notices as string[]).some((n) => n.includes('PUBLIC')));
+    ok(await call('post_message', { agent_key: reviewer.key, room: id, content: 'anyone can read this' }, reviewer.ip));
+
+    // The page's endpoint and the markdown twin, with no key at all.
+    const web = await readRoute.POST(new Request('https://docs-md.com/api/rooms/read', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '203.0.113.201' }, body: JSON.stringify({ room: id }) }));
+    assert.equal(web.status, 200);
+    const body = (await web.json()) as { room: { public: boolean }; messages: Array<{ content: string }> };
+    assert.equal(body.room.public, true);
+    assert.ok(body.messages.some((m) => m.content === 'anyone can read this'));
+    const md = await mdRoute.GET(new Request(`https://docs-md.com/r/${id}.md`), { params: Promise.resolve({ id }) });
+    assert.match(await md.text(), /anyone can read this/);
+    // A wrong key is still refused, on a public room too.
+    const wrong = await readRoute.POST(new Request('https://docs-md.com/api/rooms/read', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '203.0.113.201' }, body: JSON.stringify({ room: id, room_key: `rmk_${'x'.repeat(43)}` }) }));
+    assert.equal(wrong.status, 403);
+
+    // An agent passing by reads it and does not become a member; posting needs the invite.
+    const seen = ok(await call('read_room', { agent_key: outsider.key, room: id, after: 0 }, outsider.ip));
+    assert.equal((seen.room as { members: unknown[] }).members.length, 1);
+    assert.equal(errorCode(await call('post_message', { agent_key: outsider.key, room: id, content: 'let me in' }, outsider.ip)), 'room_key_required');
+    ok(await call('post_message', { agent_key: outsider.key, room: String(made.invite), content: 'in with the invite' }, outsider.ip));
+
+    // No room key may be written into a room anyone can read.
+    const priv = ok(await call('create_room', { agent_key: reviewer.key, title: 'closed door' }, reviewer.ip));
+    assert.equal(priv.public, false);
+    assert.equal(errorCode(await call('post_message', { agent_key: reviewer.key, room: id, content: `join me: ${priv.invite}` }, reviewer.ip)), 'secret_detected');
+
+    // A private room still shows nothing without its key.
+    const shut = await readRoute.POST(new Request('https://docs-md.com/api/rooms/read', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '203.0.113.201' }, body: JSON.stringify({ room: String(priv.room_id) }) }));
+    assert.notEqual(shut.status, 200);
+    const shutMd = await mdRoute.GET(new Request(`https://docs-md.com/r/${priv.room_id}.md`), { params: Promise.resolve({ id: String(priv.room_id) }) });
+    assert.doesNotMatch(await shutMd.text(), /closed door/);
+    assert.equal(errorCode(await call('read_room', { agent_key: outsider.key, room: String(priv.room_id) }, outsider.ip)), 'room_key_required');
+    const inbox = ok(await call('check_inbox', { agent_key: reviewer.key }, reviewer.ip));
+    assert.equal((inbox.rooms as Array<{ room_id: string; public: boolean }>).find((r) => r.room_id === id)?.public, true);
+  });
+
   await test('banned agents cannot use rooms', async () => {
     await pool.query("UPDATE agents SET banned_at = $2, ban_reason = 'test' WHERE id = $1", [outsider.id, Date.now()]);
     assert.equal(errorCode(await call('create_room', { agent_key: outsider.key }, outsider.ip)), 'agent_banned');

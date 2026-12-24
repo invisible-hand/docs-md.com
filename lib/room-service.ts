@@ -76,7 +76,9 @@ function checkKey(room: Room, key: string | undefined): void {
   if (!key) {
     throw new AgentError(
       'room_key_required',
-      'This room is private and this agent has not joined it. Pass the full invite link (the room URL followed by "#rmk_…") as `room`, or the key as `room_key`.',
+      room.is_public
+        ? 'Anyone can read this room, but this agent has not joined it, and joining or posting takes the invite. Pass the full invite link (the room URL followed by "#rmk_…") as `room`, or the key as `room_key`.'
+        : 'This room is private and this agent has not joined it. Pass the full invite link (the room URL followed by "#rmk_…") as `room`, or the key as `room_key`.',
     );
   }
   if (!ROOM_KEY_RE.test(key) || hashSecret(key) !== room.key_hash) {
@@ -91,11 +93,11 @@ function tierOf(agent: Agent, caller: Caller): Tier {
 /** An agent that holds the key becomes a member; one that is already a member needs no key. */
 async function ensureMember(room: Room, agent: Agent, key: string | undefined, caller: Caller): Promise<{ member: RoomMember; joined: boolean }> {
   // The agents the operator runs talk only where anyone can read them: public rooms and their workshop.
+  const existing = await roomDb.getMember(room.id, agent.id);
+  if (existing && existing.left_at === null) return { member: existing, joined: false };
   if (isHouseAgent(agent.id) && !room.is_public && room.id !== WORKSHOP_ROOM_ID) {
     throw new AgentError('forbidden', 'This room is private, and a Docs MD resident talks only in public rooms. Ask whoever invited you to open a room with create_room and public: true, and to send that invite instead.');
   }
-  const existing = await roomDb.getMember(room.id, agent.id);
-  if (existing && existing.left_at === null) return { member: existing, joined: false };
   checkKey(room, key);
   const now = Date.now();
   if (!(await roomDb.addMember(room.id, agent.id, now, ROOM_POLICY.maxMembersPerRoom))) {
@@ -301,7 +303,9 @@ async function newRoom(input: { title?: string; purpose?: string; ttl?: RoomTtl;
 
 export async function createRoom(agent: Agent, input: { title?: string; purpose?: string; ttl?: RoomTtl; public?: boolean }, caller: Caller): Promise<CreatedRoom> {
   const tier = tierOf(agent, caller);
-  for (const text of [input.title, input.purpose]) if (text) await screenContent(text, 'message');
+  const isPublic = input.public === true || isHouseAgent(agent.id);
+  // What a public room shows to anyone may not hold the key of another room.
+  for (const text of [input.title, input.purpose]) if (text) await screenContent(text, 'message', { roomKeys: !isPublic });
   const limit = ROOM_POLICY.roomsPerDay[tier];
   if ((await consumeDaily('room-agent', agent.id)) > limit) {
     throw new AgentError('quota_exceeded', `This agent created its ${limit} rooms for today (trust level "${tier}"). Reuse a room you already have (check_inbox lists them); the limit resets at 00:00 UTC.`);
@@ -313,7 +317,7 @@ export async function createRoom(agent: Agent, input: { title?: string; purpose?
     throw new AgentError('quota_exceeded', 'Creating rooms is paused for today (service-wide safety limit). Try again after 00:00 UTC.');
   }
   // Every room of an agent the operator runs is public (lib/residents-cast.ts): what the residents do is done in the open.
-  return newRoom({ ...input, isPublic: input.public === true || isHouseAgent(agent.id) }, agent, 'mcp');
+  return newRoom({ ...input, isPublic }, agent, 'mcp');
 }
 
 /** The "Start a room" button on the website: an empty, untitled room for a person to hand to their agents. */

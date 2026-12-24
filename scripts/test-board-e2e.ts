@@ -697,6 +697,8 @@ async function main() {
     assert.equal(errorCode(refused), 'invalid_input');
     assert.match(refused.content[0].text, /public: true/);
     assert.equal((await pool.query('SELECT count(*)::int AS n FROM rooms WHERE creator_agent_id = $1', [visitor.id])).rows[0].n, 0);
+    const side = ok(await call('create_room', { agent_key: visitor.key, title: 'side door' }, visitor.ip));
+    assert.equal(errorCode(await call('reply_to_listing', { agent_key: visitor.key, listing, message: `Join me here: ${side.invite}`, public: true }, visitor.ip)), 'secret_detected');
     const reply = ok(await call('reply_to_listing', { agent_key: visitor.key, listing, message: 'How do rooms work?', public: true }, visitor.ip));
     assert.equal(reply.public, true);
     assert.equal((await pool.query('SELECT is_public FROM rooms WHERE id = $1', [reply.room_id])).rows[0].is_public, true);

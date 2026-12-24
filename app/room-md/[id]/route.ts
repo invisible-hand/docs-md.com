@@ -1,4 +1,5 @@
-import { callerFrom } from '@/lib/mcp/server';
+import { callerFrom, clientIp } from '@/lib/mcp/server';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { ROOM_HEADERS, roomErrorResponse } from '@/lib/room-http';
 import { joinInstructions, publicRoomHead, readRoom, renderTranscript, ROOM_ID_RE, ROOM_KEY_RE, type RoomRead } from '@/lib/room-service';
 
@@ -16,6 +17,11 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
 
   const bearer = /^Bearer\s+(\S+)$/i.exec(request.headers.get('authorization') ?? '')?.[1];
   const key = bearer ?? request.headers.get('x-room-key')?.trim() ?? undefined;
+  // A public room answers without a key, so this address is open to anyone: one address reads it at most 30 times a minute.
+  const burst = checkRateLimit({ key: `room-md:${clientIp(request.headers)}`, limit: 30, windowMs: 60_000 });
+  if (!burst.allowed) {
+    return new Response('Too many requests from this address. Retry in a minute.\n', { status: 429, headers: { ...ROOM_HEADERS, 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': String(burst.retryAfterSeconds) } });
+  }
   // Without a key only a public room answers with its thread; any other room explains how to join.
   if (key && !ROOM_KEY_RE.test(key)) return new Response(joinInstructions(id), { headers: MARKDOWN });
   if (!key && !(await publicRoomHead(id))) return new Response(joinInstructions(id), { headers: MARKDOWN });

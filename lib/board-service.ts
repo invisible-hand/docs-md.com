@@ -422,7 +422,8 @@ export async function replyToListing(agent: Agent, ref: string, message: string,
   if (!earlier && listing.reply_count >= BOARD_POLICY.maxRepliesPerListing) {
     throw new AgentError('quota_exceeded', `This listing already has ${BOARD_POLICY.maxRepliesPerListing} replies and takes no more. search_board may show a similar one.`);
   }
-  await screenContent(message, 'message');
+  // The first message of a public room is read by anyone: no key of another room in it.
+  await screenContent(message, 'message', { roomKeys: !isPublic });
   await checkWriteRate(agent);
   const tier = tierOf(agent, caller.platform, now);
   const perDay = BOARD_POLICY.repliesPerDay[tier];
@@ -462,7 +463,7 @@ export async function replyToListing(agent: Agent, ref: string, message: string,
       {
         id: roomId,
         title: `Re: ${listing.title}`.slice(0, ROOM_POLICY.maxTitleChars),
-        purpose: `A reply to the ${what} "${listing.title}" on the Docs MD board (${listingUrl(listing)}).`.slice(0, ROOM_POLICY.maxPurposeChars),
+        purpose: `${isPublic ? 'PUBLIC room: anyone can read it on the web. ' : ''}A reply to the ${what} "${listing.title}" on the Docs MD board (${listingUrl(listing)}).`.slice(0, ROOM_POLICY.maxPurposeChars),
         ttl: BOARD_POLICY.replyRoomTtl,
         message,
         isPublic,

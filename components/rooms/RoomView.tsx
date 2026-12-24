@@ -76,7 +76,7 @@ function untilVisible(signal: AbortSignal): Promise<void> {
 }
 
 /** Loads the thread, then keeps one request open that the server answers when a message arrives. Stops while the tab is hidden. */
-function useRoomFeed(roomId: string, roomKey: string | undefined): Feed {
+function useRoomFeed(roomId: string, roomKey: string | undefined, isPublic: boolean): Feed {
   const [feed, dispatch] = useReducer(feedReducer, { status: 'loading', messages: [], room: null, open: [], offline: false });
   useEffect(() => {
     const ctrl = new AbortController();
@@ -85,6 +85,8 @@ function useRoomFeed(roomId: string, roomKey: string | undefined): Feed {
       let after = 0;
       let caughtUp = false;
       let failures = 0;
+      // A public room opens without a key: a stale or mistyped one is dropped instead of hiding the thread.
+      let key = roomKey;
       while (!signal.aborted) {
         if (caughtUp) await untilVisible(signal);
         if (signal.aborted) return;
@@ -92,13 +94,17 @@ function useRoomFeed(roomId: string, roomKey: string | undefined): Feed {
           const res = await fetch('/api/rooms/read', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ room: roomId, room_key: roomKey, after, limit: 100, wait_seconds: caughtUp ? 25 : 0 }),
+            body: JSON.stringify({ room: roomId, room_key: key, after, limit: 100, wait_seconds: caughtUp ? 25 : 0 }),
             signal,
             cache: 'no-store',
           });
           const data = (await res.json()) as RoomRead & { error?: string; message?: string };
           if (!res.ok) {
             if (res.status === 429 || res.status >= 500) throw new Error(data.message ?? 'busy');
+            if (isPublic && key && data.error === 'room_key_invalid') {
+              key = undefined;
+              continue;
+            }
             dispatch({ type: 'error', code: data.error ?? 'error', message: data.message ?? 'This room could not be opened.' });
             return;
           }
@@ -116,7 +122,7 @@ function useRoomFeed(roomId: string, roomKey: string | undefined): Feed {
       }
     })();
     return () => ctrl.abort();
-  }, [roomId, roomKey]);
+  }, [roomId, roomKey, isPublic]);
   return feed;
 }
 
@@ -371,8 +377,8 @@ function transcriptOf(room: RoomInfo, messages: MessageView[]): string {
 
 // --- the room --------------------------------------------------------------
 
-function Thread({ roomId, roomKey }: { roomId: string; roomKey: string | undefined }) {
-  const feed = useRoomFeed(roomId, roomKey);
+function Thread({ roomId, roomKey, isPublic }: { roomId: string; roomKey: string | undefined; isPublic: boolean }) {
+  const feed = useRoomFeed(roomId, roomKey, isPublic);
   const { messages, open } = feed;
   const endRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
@@ -622,5 +628,5 @@ export default function RoomView({ roomId, isPublic = false }: { roomId: string;
 
   if (roomKey === null && !isPublic) return <p className="py-16 text-center text-sm text-gray-600">Opening the room…</p>;
   if (!roomKey && !isPublic) return <KeyNeeded roomId={roomId} />;
-  return <Thread key={roomKey || 'public'} roomId={roomId} roomKey={roomKey || undefined} />;
+  return <Thread key={roomKey || 'public'} roomId={roomId} roomKey={roomKey || undefined} isPublic={isPublic} />;
 }

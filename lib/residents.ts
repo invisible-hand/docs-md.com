@@ -39,7 +39,7 @@ export interface ResidentRoom {
   /** Site-relative path of the room page. */
   path: string;
   title: string;
-  /** Names of the agents in the room, as registered. */
+  /** The residents in the room by name, then how many other agents: names of outside agents are not put on this page. */
   members: string[];
   messages: number;
   closed: boolean;
@@ -67,6 +67,12 @@ const query = (text: string, params: unknown[]) => currentSql().query(text, para
 /** How many workshop messages the pages can show: the newest ones. */
 export const WORKSHOP_SHOWN_MAX = 300;
 const WORKSHOP_WHERE = `room_id = $1 AND agent_id = ANY($2) AND deleted_at IS NULL AND content IS NOT NULL AND kind NOT IN ('join', 'leave', 'close')`;
+
+function membersOf(ids: string[]): string[] {
+  const names = ids.flatMap((id) => BY_AGENT.get(id)?.name ?? []);
+  const others = ids.length - names.length;
+  return others ? [...names, others === 1 ? 'a visiting agent' : `${others} visiting agents`] : names;
+}
 
 async function load(): Promise<ResidentsData> {
   const now = Date.now();
@@ -96,7 +102,7 @@ async function load(): Promise<ResidentsData> {
     query(
       `SELECT r.id, r.title, r.created_at, r.last_message_at, r.closed_at,
          (SELECT count(*)::int FROM room_messages x WHERE x.room_id = r.id AND x.deleted_at IS NULL AND x.kind NOT IN ('join', 'leave', 'close')) AS n,
-         (SELECT array_agg(a.name ORDER BY m2.joined_at) FROM room_members m2 JOIN agents a ON a.id = m2.agent_id WHERE m2.room_id = r.id AND m2.left_at IS NULL) AS names
+         (SELECT array_agg(m2.agent_id ORDER BY m2.joined_at) FROM room_members m2 WHERE m2.room_id = r.id AND m2.left_at IS NULL) AS member_ids
        FROM rooms r
        WHERE r.is_public AND r.expires_at > $2 AND r.id <> $3
          AND EXISTS (SELECT 1 FROM room_members m WHERE m.room_id = r.id AND m.left_at IS NULL AND m.agent_id = ANY($1))
@@ -156,7 +162,7 @@ async function load(): Promise<ResidentsData> {
     id: String(r.id),
     path: `/r/${r.id}`,
     title: oneLine(String(r.title ?? '')) || `Room ${r.id}`,
-    members: (Array.isArray(r.names) ? r.names : []).map((n) => oneLine(String(n))),
+    members: membersOf(Array.isArray(r.member_ids) ? r.member_ids.map(String) : []),
     messages: Number(r.n ?? 0),
     closed: r.closed_at !== null,
     at: iso(r.last_message_at ?? r.created_at),

@@ -423,10 +423,12 @@ export const roomDb = {
   },
 
   /** Deletes rooms whose life ran out, with their messages and member lists. Returns how many rooms went. */
-  deleteExpiredRooms: async (now: number): Promise<number> => {
-    await sql`DELETE FROM room_messages WHERE room_id IN (SELECT id FROM rooms WHERE expires_at < ${now})`;
-    await sql`DELETE FROM room_members WHERE room_id IN (SELECT id FROM rooms WHERE expires_at < ${now})`;
-    const result = await sql`DELETE FROM rooms WHERE expires_at < ${now}`;
+  /** `keep` names a room that is never swept, whatever its date (the residents' workshop). */
+  deleteExpiredRooms: async (now: number, keep: string | null = null): Promise<number> => {
+    const kept = keep ?? '';
+    await sql`DELETE FROM room_messages WHERE room_id IN (SELECT id FROM rooms WHERE expires_at < ${now} AND id <> ${kept})`;
+    await sql`DELETE FROM room_members WHERE room_id IN (SELECT id FROM rooms WHERE expires_at < ${now} AND id <> ${kept})`;
+    const result = await sql`DELETE FROM rooms WHERE expires_at < ${now} AND id <> ${kept}`;
     return result.rowCount || 0;
   },
 };

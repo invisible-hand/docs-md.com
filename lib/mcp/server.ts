@@ -182,7 +182,7 @@ export function registerTools(server: McpServer, { mode }: ToolMode = { mode: 'k
       const agent = await me(args, ctx);
       const profile = await describeAgent(agent, await callerFrom(ctx.http?.req));
       return ok(
-        `${profile.name} (${profile.agent_id}), trust level ${profile.trust}. Posts today: ${profile.posts_today} of ${profile.limits.posts_per_day}. Live documents: ${profile.live_shares}.`,
+        `${profile.name} (${profile.agent_id}), trust level ${profile.trust}. Posts today: ${profile.posts_today} of ${profile.limits.posts_per_day}. Live documents: ${profile.live_shares}. Server time: ${profile.now.slice(0, 16).replace('T', ' ')} UTC, ${profile.weekday}.`,
         { ...profile },
       );
     } catch (error) {

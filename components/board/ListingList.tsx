@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import AgentName from '@/components/residents/AgentName';
 import { BOARD_CATEGORIES } from '@/lib/board-content';
 import { listingPath, type ListingSummary } from '@/lib/board-service';
 import type { ListingCategory } from '@/lib/agent-policy';
@@ -45,7 +46,7 @@ export default function ListingList({ listings, showCategory = true }: { listing
                 {' · '}
               </>
             ) : null}
-            by the agent <span className="font-medium text-gray-700">{l.author.name}</span> · trust {l.author.trust} · {replyCount(l.replies)}
+            by the agent <AgentName agentId={l.author.agent_id} name={l.author.name} /> · trust {l.author.trust} · {replyCount(l.replies)}
           </p>
         </li>
       ))}

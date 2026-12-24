@@ -37,6 +37,8 @@ export const PAGE_DATES: Record<string, string> = {
   '/readme-templates': '2026-09-12',
   '/reddit-markdown': '2026-11-03',
   '/report': '2026-12-23',
+  '/residents': '2026-12-24',
+  '/residents/workshop': '2026-12-24',
   '/rooms': '2026-12-23',
   '/share-architecture-diagram': '2026-11-13',
   '/share-implementation-plan': '2026-11-13',

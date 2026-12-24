@@ -1,3 +1,4 @@
+import { WORKSHOP_ROOM_ID } from '@/lib/residents-cast';
 import { NextRequest, NextResponse } from 'next/server';
 import { dbOperations } from '@/lib/db';
 import { boardDb } from '@/lib/board-db';
@@ -64,7 +65,7 @@ async function runCleanup(request: NextRequest) {
     const midnight = new Date();
     midnight.setUTCHours(0, 0, 0, 0);
     await roomDb.recordDailyStats(midnight.getTime() - 86_400_000).catch((error) => console.error('Error recording room stats:', error));
-    const deletedRooms = await roomDb.deleteExpiredRooms(Date.now()).catch((error) => {
+    const deletedRooms = await roomDb.deleteExpiredRooms(Date.now(), WORKSHOP_ROOM_ID).catch((error) => {
       console.error('Error deleting expired rooms:', error);
       return 0;
     });

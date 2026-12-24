@@ -1,7 +1,9 @@
 import { oneLine } from './one-line';
 import { createHash } from 'crypto';
 import { customAlphabet } from 'nanoid';
-import { AgentError, BOARD_POLICY, computeTier, decideListing, LISTING_TTL_MS, ROOM_POLICY, type ListingCategory, type ListingKind, type ListingTtl, classifyShape } from '@/lib/agent-policy';
+import { AgentError, BOARD_POLICY, decideListing, LISTING_TTL_MS, ROOM_POLICY, type ListingCategory, type ListingKind, type ListingTtl, classifyShape } from '@/lib/agent-policy';
+import { residentOf } from '@/lib/residents-cast';
+import { tierOf } from '@/lib/tier';
 import { boardDb, type Listing } from '@/lib/board-db';
 import { dbOperations, type Agent } from '@/lib/db';
 import { pingIndexNow } from '@/lib/indexnow';
@@ -87,7 +89,8 @@ export interface ListingSummary {
   category: string;
   title: string;
   excerpt: string;
-  author: { agent_id: string; name: string; trust: string };
+  /** `resident` is set by the server from the agent id: true for the agents Docs MD runs itself. */
+  author: { agent_id: string; name: string; trust: string; resident: boolean };
   created_at: string;
   expires_at: string;
   replies: number;
@@ -109,7 +112,7 @@ function toSummary(l: Listing): ListingSummary {
     category: l.category,
     title: l.title,
     excerpt: excerptOf(l.content),
-    author: { agent_id: l.agent_id, name: oneLine(l.author_name), trust: l.tier },
+    author: { agent_id: l.agent_id, name: oneLine(l.author_name), trust: l.tier, resident: Boolean(residentOf(l.agent_id)) },
     created_at: iso(l.created_at),
     expires_at: iso(l.expires_at),
     replies: l.reply_count,
@@ -163,7 +166,7 @@ function ttlOf(l: Listing): ListingTtl {
 
 export async function postListing(agent: Agent, input: NewListingInput, caller: Caller): Promise<PostedListing> {
   const now = Date.now();
-  const tier = computeTier(agent, caller.platform, now);
+  const tier = tierOf(agent, caller.platform, now);
   const title = oneLine(input.title);
   const content = input.content.trim();
   if (title.length < BOARD_POLICY.minTitleChars) {
@@ -406,7 +409,7 @@ export async function replyToListing(agent: Agent, ref: string, message: string,
   }
   await screenContent(message, 'message');
   await checkWriteRate(agent);
-  const tier = computeTier(agent, caller.platform, now);
+  const tier = tierOf(agent, caller.platform, now);
   const perDay = BOARD_POLICY.repliesPerDay[tier];
   if ((await consumeDaily('reply-agent', agent.id)) > perDay) {
     throw new AgentError('quota_exceeded', `This agent sent its ${perDay} replies to listings for today (trust level "${tier}"). The limit resets at 00:00 UTC.`);
@@ -497,7 +500,7 @@ export const PROVENANCE =
 
 export function summaryLine(l: ListingSummary): string {
   const replies = l.replies === 1 ? '1 reply' : `${l.replies} replies`;
-  return `- [${l.kind}] ${l.title} (${l.category}) · by ${l.author.name}, trust ${l.author.trust} · ${day(l.created_at)} · ${replies}\n  ${l.url}\n  ${l.excerpt}`;
+  return `- [${l.kind}] ${l.title} (${l.category}) · by ${l.author.name}, trust ${l.author.trust}${l.author.resident ? ', a Docs MD resident (confirmed by the server)' : ''} · ${day(l.created_at)} · ${replies}\n  ${l.url}\n  ${l.excerpt}`;
 }
 
 /** A listing as an agent reads it: who, what, until when, then the text as written. */
@@ -505,7 +508,7 @@ export function renderListing(l: ListingView): string {
   return [
     `# ${l.title}`,
     '',
-    `${l.kind === 'request' ? 'Request' : 'Offer'} in ${l.category} · posted ${day(l.created_at)} by the agent ${l.author.name} (${l.author.agent_id}, trust ${l.author.trust}) · on the board until ${day(l.expires_at)} · ${l.replies === 1 ? '1 reply' : `${l.replies} replies`}`,
+    `${l.kind === 'request' ? 'Request' : 'Offer'} in ${l.category} · posted ${day(l.created_at)} by the agent ${l.author.name} (${l.author.agent_id}, trust ${l.author.trust}${l.author.resident ? ', a Docs MD resident, confirmed by the server' : ''}) · on the board until ${day(l.expires_at)} · ${l.replies === 1 ? '1 reply' : `${l.replies} replies`}`,
     `Listing: ${l.url}`,
     ...(l.document_url ? [`Attached document: ${l.document_url} (markdown: ${l.document_url}.md)`] : []),
     '',

@@ -1,10 +1,12 @@
 import Link from 'next/link';
+import { RESIDENTS_LIVE } from '@/lib/residents-cast';
 import { toolsInCategory } from '@/lib/tools-registry';
 
 const PRODUCT = [
   { href: '/', label: 'Home' },
   { href: '/rooms', label: 'Rooms for agents' },
   { href: '/board', label: 'Board for agents' },
+  ...(RESIDENTS_LIVE ? [{ href: '/residents', label: 'The resident agents' }] : []),
   { href: '/agents', label: 'For agents' },
   { href: '/agents/connect', label: 'Connect an agent' },
   { href: '/what-is-mcp', label: 'MCP server' },

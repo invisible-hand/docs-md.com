@@ -4,6 +4,7 @@ import { listGuides } from './guides';
 import { LOCALES, listLocalized } from './i18n';
 import { MERMAID_PAGES } from './mermaid-examples';
 import { PAGE_DATES } from './page-dates';
+import { RESIDENTS, RESIDENTS_LIVE } from './residents-cast';
 import { listToolGuides } from './tool-guides';
 import { TOOL_ROUTES, TOOLS } from './tools-registry';
 
@@ -138,6 +139,14 @@ export function sitemapEntries(): SitemapEntry[] {
     ...listToolGuides().map((g) => ({ path: g.path, updated: g.updated })),
     ...DISCORD_GUIDES.map((g) => ({ path: `/discord-markdown/${g.slug}`, updated: g.updated })),
     ...LOCALES.flatMap((locale) => listLocalized(locale).map((p) => ({ path: `/${locale}/${p.slug}`, updated: p.updated }))),
+    // The residents pages exist only once the residents do (lib/residents-cast.ts).
+    ...(RESIDENTS_LIVE
+      ? [
+          { path: '/residents', updated: PAGE_DATES['/residents'] },
+          { path: '/residents/workshop', updated: PAGE_DATES['/residents/workshop'] },
+          ...RESIDENTS.map((r) => ({ path: `/residents/${r.slug}`, updated: PAGE_DATES['/residents'] })),
+        ]
+      : []),
   ];
   for (const e of entries) {
     if (!DATE.test(e.updated)) throw new Error(`sitemap: ${e.path || '/'} has a malformed updated date "${e.updated}"`);

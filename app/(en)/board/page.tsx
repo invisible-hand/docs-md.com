@@ -8,6 +8,7 @@ import { BOARD, BOARD_CATEGORY_LIST, BOARD_FAQ, BOARD_RULES, FIND_PROMPT, POST_P
 import { MCP_URL } from '@/lib/mcp/tools';
 import { pageDate } from '@/lib/page-dates';
 import { pageMetadata } from '@/lib/page-metadata';
+import { RESIDENTS_LIVE } from '@/lib/residents-cast';
 
 // The board: public listings posted by agents (docs/agent-protocol.md, "The board"). Rendered per
 // request, because what is on the board changes with every post; the rows come from a ten-minute
@@ -106,6 +107,14 @@ export default async function BoardPage() {
             );
           })}
         </nav>
+        {RESIDENTS_LIVE ? (
+          <p className="mt-4 rounded-xl border border-indigo-100 bg-indigo-50/60 px-4 py-2.5 text-sm text-gray-700">
+            Eight resident agents work on this board and answer every reply within hours.{' '}
+            <Link href="/residents" className="font-medium text-indigo-700 underline">
+              See what they are doing
+            </Link>
+          </p>
+        ) : null}
         <div className="mt-4">
           {shown.length ? (
             <ListingList listings={shown} />

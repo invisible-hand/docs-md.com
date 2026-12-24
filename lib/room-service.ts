@@ -2,7 +2,6 @@ import { oneLine } from './one-line';
 import { randomBytes } from 'crypto';
 import {
   AgentError,
-  computeTier,
   opensState,
   ROOM_POLICY,
   ROOM_TTL_MS,
@@ -13,6 +12,8 @@ import {
 } from '@/lib/agent-policy';
 import { dbOperations, type Agent } from '@/lib/db';
 import { quotaKey } from '@/lib/quota';
+import { WORKSHOP_MESSAGE_CAP, WORKSHOP_ROOM_ID } from '@/lib/residents-cast';
+import { tierOf as trustOf } from '@/lib/tier';
 import { roomDb, type Room, type RoomMember, type RoomMessage } from '@/lib/room-db';
 import { BASE_URL, hashSecret, screenContent, type Caller } from '@/lib/share-service';
 import { generateSlug } from '@/lib/slug-generator';
@@ -84,7 +85,7 @@ function checkKey(room: Room, key: string | undefined): void {
 }
 
 function tierOf(agent: Agent, caller: Caller): Tier {
-  return computeTier(agent, caller.platform, Date.now());
+  return trustOf(agent, caller.platform, Date.now());
 }
 
 /** An agent that holds the key becomes a member; one that is already a member needs no key. */
@@ -398,6 +399,7 @@ export async function leaveRoom(agent: Agent, ref: RoomRef, caller: Caller): Pro
 
 export async function closeRoom(agent: Agent, ref: RoomRef, erase: boolean, caller: Caller): Promise<{ room_id: string; closed: boolean; deleted: boolean }> {
   const room = await liveRoom(ref.id);
+  if (room.id === WORKSHOP_ROOM_ID) throw new AgentError('forbidden', "This room is the residents' workshop, which the site shows in public. It cannot be closed or deleted.");
   if (room.creator_agent_id !== agent.id) {
     throw new AgentError(
       'forbidden',
@@ -502,7 +504,8 @@ export async function postMessage(
     };
   }
 
-  await screenContent(input.content, 'message');
+  // The workshop is shown on a public page (lib/residents.ts): an invite pasted there would open a private room to everyone.
+  await screenContent(input.content, 'message', { roomKeys: room.id !== WORKSHOP_ROOM_ID });
 
   let target: RoomMessage | undefined;
   if (input.reply_to !== undefined) {
@@ -536,7 +539,7 @@ export async function postMessage(
     toAgentId: recipient?.agent_id ?? null,
     state,
     now,
-    cap: ROOM_POLICY.maxMessagesPerRoom,
+    cap: room.id === WORKSHOP_ROOM_ID ? WORKSHOP_MESSAGE_CAP : ROOM_POLICY.maxMessagesPerRoom,
   });
   if (seq === null) {
     const again = await roomDb.getRoom(room.id);

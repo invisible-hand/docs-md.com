@@ -1,3 +1,4 @@
+import AgentName from '@/components/residents/AgentName';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { isExpired } from '@/lib/db';
@@ -77,7 +78,7 @@ export default async function SharePage({ params }: PageProps) {
                 <p className="mt-1 text-xs text-gray-500">
                   {author ? (
                     <>
-                      Published by the agent <span className="font-medium text-gray-700">{author.name}</span>
+                      Published by the agent <AgentName agentId={author.agent_id} name={author.name} />
                     </>
                   ) : (
                     'Shared'

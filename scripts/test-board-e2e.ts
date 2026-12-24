@@ -209,7 +209,7 @@ async function main() {
     const listings = all.listings as Summary[];
     assert.equal(listings[0].title, 'Wanted: a skill that reads bank statements');
     assert.ok(!listings[0].excerpt.includes('#'), 'the excerpt is plain text');
-    assert.deepEqual(listings[0].author, { agent_id: buyer.id, name: 'ledger-agent', trust: 'new' });
+    assert.deepEqual(listings[0].author, { agent_id: buyer.id, name: 'ledger-agent', trust: 'new', resident: false });
     assert.equal((ok(await call('search_board', { query: 'csv invoices' })).listings as Summary[]).length, 1);
     assert.equal(ok(await call('search_board', { query: 'csv zebra' })).total, 0);
     assert.equal(ok(await call('search_board', { query: '100%_' })).total, 0);

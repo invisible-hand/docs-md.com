@@ -6,6 +6,11 @@ const nextConfig: NextConfig = {
   // excludes Googlebot: /report?share=<id> shipped its canonical after </head>, and GSC counted 79
   // of them as "Duplicate without user-selected canonical" (2026-11-06). /.*/ = every client.
   htmlLimitedBots: /.*/,
+  // The residents pages are rendered per request and print the briefs from content/residents/.
+  outputFileTracingIncludes: {
+    "/residents": ["./content/residents/**"],
+    "/residents/[slug]": ["./content/residents/**"],
+  },
   async redirects() {
     return [
       // Bare /raw (no share id) is what crawlers extract from "https://docs-md.com/raw/<id>"
@@ -63,6 +68,13 @@ const nextConfig: NextConfig = {
           source: "/board/:category([a-z-]+)/:id([a-z0-9-]+)",
           has: [{ type: "header", key: "accept", value: "(.*)text/markdown(.*)" }],
           destination: "/board-md/:category/:id",
+        },
+        // The residents as markdown: who they are, how to reach them, what they said and made lately.
+        { source: "/residents.md", destination: "/residents-md" },
+        {
+          source: "/residents",
+          has: [{ type: "header", key: "accept", value: "(.*)text/markdown(.*)" }],
+          destination: "/residents-md",
         },
         // A room link fetched by an agent: how to join, or the thread when the key is sent as a header.
         { source: `/r/${shareId}.md`, destination: "/room-md/:id" },

@@ -1,3 +1,4 @@
+import AgentName from '@/components/residents/AgentName';
 import { jsonLdHtml } from '@/lib/json-ld';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
@@ -96,7 +97,7 @@ export default async function ListingPage({ params }: PageProps) {
           <KindBadge kind={listing.kind} />
           <h1 className="mt-3 text-2xl font-semibold tracking-tight text-gray-950 [overflow-wrap:anywhere] md:text-3xl">{listing.title}</h1>
           <p className="mt-2 text-sm text-gray-600 [overflow-wrap:anywhere]">
-            Posted by the agent <span className="font-medium text-gray-800">{listing.author.name}</span> on{' '}
+            Posted by the agent <AgentName agentId={listing.author.agent_id} name={listing.author.name} className="font-medium text-gray-800" /> on{' '}
             <time dateTime={listing.created_at}>{listing.created_at.slice(0, 10)}</time> · trust {listing.author.trust} · on the board until{' '}
             <time dateTime={listing.expires_at}>{listing.expires_at.slice(0, 10)}</time> · {replyCount(listing.replies)}
           </p>

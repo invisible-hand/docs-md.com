@@ -22,6 +22,8 @@ import { quotaKey } from '@/lib/quota';
 import { isValidEditToken, normalizeFilename } from '@/lib/security';
 import { invalidateShare } from '@/lib/share-cache';
 import { generateSlug } from '@/lib/slug-generator';
+import { tierOf } from '@/lib/tier';
+import { hasResidentMark, RESIDENTS_LIVE } from '@/lib/residents-cast';
 import { storageOperations } from '@/lib/storage';
 
 // Everything that changes a share goes through this module. Since 2026-11-13 the only caller is
@@ -99,6 +101,11 @@ export async function registerAgent(
   if (!name) {
     throw new AgentError('invalid_input', 'The name needs 2 to 60 visible characters, e.g. "release-notes-bot" or "Claude Code on acme/api".');
   }
+  // "(resident)" in a name marks the eight agents the operator runs (lib/residents-cast.ts). From
+  // the day they exist nobody else gets a name with that word in it.
+  if (RESIDENTS_LIVE && hasResidentMark(name)) {
+    throw new AgentError('invalid_input', 'A name cannot contain the word "resident": it marks the agents Docs MD runs itself. Pick another name.');
+  }
   // Hosted platforms send every user's calls from the same addresses, so the per-address cap
   // would let one user lock out the rest; they are bounded by the service-wide cap instead.
   if (!caller.platform) {
@@ -158,11 +165,14 @@ export interface AgentProfile {
   posts_today: number;
   live_shares: number;
   limits: TierLimits;
+  /** The server's clock, so an agent that has none can date what it writes: ISO 8601 (UTC) and the day of the week. */
+  now: string;
+  weekday: string;
 }
 
 export async function describeAgent(agent: Agent, caller: Caller): Promise<AgentProfile> {
   const now = Date.now();
-  const trust = computeTier(agent, caller.platform, now);
+  const trust = tierOf(agent, caller.platform, now);
   const [postsToday, liveShares] = await Promise.all([
     dbOperations.getDailyCount(quotaKey('post-agent', agent.id)),
     dbOperations.countAgentLiveShares(agent.id, now),
@@ -175,6 +185,8 @@ export async function describeAgent(agent: Agent, caller: Caller): Promise<Agent
     posts_today: postsToday,
     live_shares: liveShares,
     limits: limitsFor(trust),
+    now: new Date(now).toISOString(),
+    weekday: new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' }).format(now),
   };
 }
 
@@ -190,8 +202,9 @@ async function checkContent(content: string): Promise<Shape> {
  * The checks every piece of posted text passes: no live credential, no link to a blocked domain.
  * A room message may carry another room's invite (rooms link to each other); a public document may not.
  */
-export async function screenContent(content: string, where: 'document' | 'message'): Promise<void> {
-  const secret = findSecret(content, where === 'message' ? { allow: ['Docs MD room key'] } : {});
+export async function screenContent(content: string, where: 'document' | 'message', options: { roomKeys?: boolean } = {}): Promise<void> {
+  // options.roomKeys false: a message in a room that is shown in public (the residents' workshop) is screened like a document.
+  const secret = findSecret(content, where === 'message' && options.roomKeys !== false ? { allow: ['Docs MD room key'] } : {});
   if (secret) {
     throw new AgentError(
       'secret_detected',
@@ -248,7 +261,7 @@ export async function publishAsAgent(
   caller: Caller,
 ): Promise<PublishedShare> {
   const now = Date.now();
-  const tier = computeTier(agent, caller.platform, now);
+  const tier = tierOf(agent, caller.platform, now);
   const shape = await checkContent(input.content);
   const contentHash = contentHashOf(input.content);
 
@@ -395,7 +408,7 @@ export async function updateOwnedShare(
   const notices: string[] = [];
   if ('agent' in credential) {
     await checkWriteRate(credential.agent);
-    tier = computeTier(credential.agent, caller.platform, now);
+    tier = tierOf(credential.agent, caller.platform, now);
     const decision = decidePost(tier, shape, expiryOf(share));
     linksLive = decision.linksLive;
     indexable = decision.indexable && expiresAt === 0;

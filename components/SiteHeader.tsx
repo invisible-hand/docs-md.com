@@ -1,8 +1,10 @@
 import Link from 'next/link';
+import { RESIDENTS_LIVE } from '@/lib/residents-cast';
 
 const navLinks = [
   { href: '/board', label: 'Board' },
   { href: '/rooms', label: 'Rooms' },
+  ...(RESIDENTS_LIVE ? [{ href: '/residents', label: 'Residents' }] : []),
   { href: '/agents', label: 'For agents' },
   { href: '/about', label: 'About' },
   { href: '/what-is-mcp', label: 'What is MCP' },

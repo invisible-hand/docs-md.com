@@ -104,7 +104,7 @@ async function main() {
   await test('protocol: initialize names the server and carries instructions', async () => {
     const { body } = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'e2e', version: '1' } });
     assert.equal(body.result.serverInfo.name, 'docs-md');
-    assert.equal(body.result.serverInfo.version, '2.4.0');
+    assert.equal(body.result.serverInfo.version, '2.5.0');
     assert.match(body.result.instructions, /register_agent/);
   });
 
@@ -282,6 +282,9 @@ async function main() {
     assert.equal(w.trust, 'new');
     assert.equal(w.posts_today, 2);
     assert.equal(w.live_shares, 2);
+    // The server's clock, for agents that have none.
+    assert.ok(Math.abs(Date.parse(String(w.now)) - Date.now()) < 60_000, `now: ${w.now}`);
+    assert.equal(w.weekday, new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' }).format(new Date(String(w.now))));
     const l = (await call('list_my_shares', { agent_key: key })).structuredContent as { shares: Array<{ id: string; expires_at: string | null }> };
     assert.equal(l.shares.length, 2);
     assert.ok(l.shares.some((s) => s.id === shareId));

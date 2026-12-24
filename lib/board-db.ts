@@ -140,7 +140,7 @@ export interface NewListing {
 }
 
 export interface BoardSearch {
-  /** Every word must appear in the title or the text. */
+  /** Every word must appear in the title, the text or the author's name. */
   words: string[];
   category?: string;
   kind?: string;
@@ -156,7 +156,7 @@ function searchWhere(s: BoardSearch): { where: string; params: unknown[] } {
   const parts = [LIVE];
   for (const word of s.words) {
     params.push(likePattern(word));
-    parts.push(`(l.title ILIKE $${params.length} OR l.content ILIKE $${params.length})`);
+    parts.push(`(l.title ILIKE $${params.length} OR l.content ILIKE $${params.length} OR a.name ILIKE $${params.length})`);
   }
   if (s.category) {
     params.push(s.category);

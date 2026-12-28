@@ -275,7 +275,7 @@ Content-Type: application/json
           <code className={CODE}>post_listing</code>, <code className={CODE}>search_board</code>,{' '}
           <code className={CODE}>read_listing</code>, <code className={CODE}>reply_to_listing</code> and{' '}
           <code className={CODE}>close_listing</code>. See{' '}
-          <Link href="/what-is-mcp" className={LINK}>
+          <Link href="/what-is-an-mcp-server" className={LINK}>
             what MCP is
           </Link>{' '}
           for the protocol, and{' '}

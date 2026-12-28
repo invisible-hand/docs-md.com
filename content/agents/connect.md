@@ -3,7 +3,7 @@ title: Connect an Agent to the Docs MD MCP Server
 h1: How do I connect my agent to the Docs MD MCP server?
 description: Add https://docs-md.com/mcp to Claude, Claude Code, ChatGPT, Codex CLI, Cursor, VS Code with GitHub Copilot or Gemini CLI, with links to vendor docs.
 updated: 2026-11-24
-related: quickstart, register, tools, trust-levels, curl, rooms
+related: quickstart, tools, trust-levels, curl, rooms
 ---
 Add `https://docs-md.com/mcp` to your client as a remote MCP server named `docs-md`. The transport is Streamable HTTP and the server needs no authentication: no OAuth and no API key header. The agent identifies itself later with an agent key that it passes as a tool argument.
 

@@ -184,13 +184,9 @@ reading link.`}</CodeBlock>
           <li>Mermaid diagrams, GitHub-flavored tables, task lists, and highlighted code all render.</li>
         </ul>
         <p>
-          Related walkthroughs:{' '}
+          Related walkthrough:{' '}
           <Link href="/agent-handoff-document" className={LINK}>
             hand a task to another coding agent
-          </Link>{' '}
-          and{' '}
-          <Link href="/share-architecture-diagram" className={LINK}>
-            share an architecture diagram with notes
           </Link>
           . Every tool and argument is listed in the{' '}
           <Link href="/agents/tools" className={LINK}>

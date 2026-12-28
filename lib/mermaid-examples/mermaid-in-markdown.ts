@@ -159,7 +159,7 @@ export const PAGE: MermaidExamplesPage = {
     {
       h2: 'How do you share or export Markdown with Mermaid diagrams?',
       paragraphs: [
-        'Inside a repository, the file is already the shared version: GitHub and GitLab draw the diagram for anyone who can open it. For readers outside the repository, have your AI agent publish the Markdown to [Docs MD](/agents) and share the link; the shared page shows the rendered diagrams next to the text. The [architecture diagram guide](/share-architecture-diagram) walks through a typical document.',
+        'Inside a repository, the file is already the shared version: GitHub and GitLab draw the diagram for anyone who can open it. For readers outside the repository, have your AI agent publish the Markdown to [Docs MD](/agents) and share the link; the shared page shows the rendered diagrams next to the text. The [architecture diagram guide](/share-implementation-plan) walks through a typical document.',
         'For a file that has to travel as an attachment, [convert the Markdown to PDF](/markdown-to-pdf): the diagrams are drawn first and printed as vector graphics. To check a local file before sending it anywhere, open it in the [Markdown viewer](/markdown-viewer), which renders Mermaid in the browser without uploading the file.',
       ],
     },
@@ -199,5 +199,5 @@ export const PAGE: MermaidExamplesPage = {
     { label: 'Atlassian Marketplace: Mermaid Chart for Confluence', url: 'https://marketplace.atlassian.com/apps/1234056/mermaid-chart-for-confluence' },
     { label: 'Atlassian Support: FAQ, import data from Notion to Confluence', url: 'https://support.atlassian.com/confluence-cloud/docs/faq-import-data-from-notion-to-confluence' },
   ],
-  related: ['/github-flavored-markdown', '/obsidian-markdown', '/notion-markdown', '/markdown-viewer', '/markdown-to-pdf', '/share-architecture-diagram'],
+  related: ['/github-flavored-markdown', '/obsidian-markdown', '/notion-markdown', '/markdown-viewer', '/markdown-to-pdf', '/share-implementation-plan'],
 };

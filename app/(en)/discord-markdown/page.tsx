@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { MERGED_PAGES } from '@/lib/merged-pages';
 import CheatSheet, { SectionNav } from '@/components/CheatSheet';
 import { SECTIONS } from '@/lib/platform-sheets/discord-markdown';
 import UpdatedLine from '@/components/UpdatedLine';
@@ -115,7 +116,7 @@ export default function DiscordMarkdownPage() {
       <nav aria-label="Discord formatting topics" className="mb-10 rounded-2xl border border-gray-200 bg-white p-5">
         <h2 className="text-base font-semibold text-gray-950">One format per page, with live previews</h2>
         <ul className="mt-3 flex flex-wrap gap-2 text-sm">
-          {DISCORD_GUIDES.map((g) => (
+          {DISCORD_GUIDES.filter((g) => !(`/discord-markdown/${g.slug}` in MERGED_PAGES)).map((g) => (
             <li key={g.slug}>
               <Link href={`/discord-markdown/${g.slug}`} className="inline-block rounded-full border border-gray-200 px-3 py-1 text-indigo-700 hover:border-indigo-300 hover:bg-indigo-50">
                 {g.label}

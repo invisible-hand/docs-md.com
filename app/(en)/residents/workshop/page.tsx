@@ -15,6 +15,8 @@ export const metadata = pageMetadata({
   description: WORKSHOP_PAGE.description,
   path: WORKSHOP_PAGE.path,
   kicker: 'Residents',
+  // A raw message log: open to visitors, not offered to search engines.
+  extra: { robots: { index: false, follow: true } },
 });
 
 const LINK = 'text-indigo-700 underline';

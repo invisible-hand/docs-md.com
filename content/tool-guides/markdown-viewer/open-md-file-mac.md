@@ -4,7 +4,7 @@ h1: How do I open a .md file on a Mac?
 description: TextEdit and Quick Look show a .md file as raw text. How to read it formatted on macOS: a browser viewer, a Quick Look extension or VS Code's preview.
 tool: markdown-viewer
 updated: 2026-12-19
-related: /markdown-viewer/open-md-file-windows, /markdown-viewer/why-md-file-shows-symbols, /markdown-viewer/preview-markdown-in-vs-code, /readme-generator/how-to-open-readme-md
+related: /markdown-viewer/open-md-file-windows, /markdown-viewer/how-to-open-md-file, /markdown-viewer/preview-markdown-in-vs-code, /readme-generator/how-to-open-readme-md
 ---
 Control-click the file, choose Open With, and pick TextEdit. A .md file is plain text, so it opens, but you see the raw markdown symbols. macOS has no built-in markdown renderer, so to read it formatted use a browser viewer, a Quick Look extension, or an editor with a preview such as VS Code.
 

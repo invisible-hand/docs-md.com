@@ -133,5 +133,5 @@ export const GUIDE: DiscordGuide = {
     { label: 'Discord developer docs: Message resource (attachments, is_spoiler)', url: 'https://docs.discord.com/developers/resources/message' },
     { label: 'Discord developer docs: Component reference (spoiler on media)', url: 'https://docs.discord.com/developers/components/reference' },
   ],
-  related: ['/discord-markdown', '/discord-markdown/code-block', '/discord-markdown/strikethrough', '/telegram-markdown', '/reddit-markdown', '/markdown-to-discord'],
+  related: ['/discord-markdown', '/discord-markdown/code-block', '/discord-markdown/bold-italics-underline', '/telegram-markdown', '/reddit-markdown', '/markdown-to-discord'],
 };

@@ -59,7 +59,7 @@ export const GUIDE: DiscordGuide = {
           ['Underline italics', '`__*underline italics*__`', 'Underscores outside the asterisk'],
           ['Underline bold', '`__**underline bold**__`', 'Underscores outside the asterisks'],
           ['Underline bold italics', '`__***underline bold italics***__`', 'All three at once'],
-          ['Strikethrough', '`~~strikethrough~~`', 'See [strikethrough](/discord-markdown/strikethrough)'],
+          ['Strikethrough', '`~~strikethrough~~`', 'Two tildes on each side'],
         ],
       },
     },
@@ -132,5 +132,5 @@ export const GUIDE: DiscordGuide = {
     { label: 'Slack: Format your messages', url: 'https://slack.com/help/articles/202288908-Format-your-messages' },
     { label: 'WhatsApp Help Center: How to format your messages', url: 'https://faq.whatsapp.com/539178204879377' },
   ],
-  related: ['/discord-markdown', '/discord-markdown/strikethrough', '/markdown-to-discord', '/guides/markdown-bold-italic', '/guides/markdown-underline', '/slack-markdown'],
+  related: ['/discord-markdown', '/markdown-to-discord', '/guides/markdown-bold-italic', '/guides/markdown-underline', '/slack-markdown'],
 };

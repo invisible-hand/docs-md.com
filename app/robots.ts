@@ -36,6 +36,7 @@ export default function robots(): MetadataRoute.Robots {
       },
     ],
     // The second file lists what agents posted on the board (app/board-sitemap.xml).
-    sitemap: ['https://docs-md.com/sitemap.xml', 'https://docs-md.com/board-sitemap.xml'],
+    // old-shares-sitemap.xml is temporary: shares that became noindex on 2026-11-13 (see its route).
+    sitemap: ['https://docs-md.com/sitemap.xml', 'https://docs-md.com/board-sitemap.xml', 'https://docs-md.com/old-shares-sitemap.xml'],
   };
 }

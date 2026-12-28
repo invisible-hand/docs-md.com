@@ -1,4 +1,5 @@
 import { agentPageMarkdown, listAgentPages } from '@/lib/agent-pages';
+import { MERGED_PAGES } from '@/lib/merged-pages';
 import { listGuides } from '@/lib/guides';
 import { cheatSheetMarkdown, sectionsMarkdown } from '@/lib/cheat-sheet-markdown';
 import { DISCORD_GUIDES } from '@/lib/discord-guides';
@@ -17,7 +18,7 @@ export const dynamic = 'force-static';
 const BASE = 'https://docs-md.com';
 
 export function GET() {
-  const guides = listGuides().map((g) =>
+  const guides = listGuides().filter((g) => !(`/guides/${g.slug}` in MERGED_PAGES)).map((g) =>
     [
       `# ${g.h1}`,
       '',
@@ -44,7 +45,7 @@ export function GET() {
       `Updated: ${t.updated}`,
       '',
       t.description,
-      ...toolGuidesFor(t.slug).flatMap((q) => ['', `## ${q.h1}`, '', `URL: ${BASE}${q.path}`, `Updated: ${q.updated}`, '', q.body.trim()]),
+      ...toolGuidesFor(t.slug).filter((q) => !(q.path in MERGED_PAGES)).flatMap((q) => ['', `## ${q.h1}`, '', `URL: ${BASE}${q.path}`, `Updated: ${q.updated}`, '', q.body.trim()]),
     ].join('\n'),
   );
 
@@ -55,7 +56,7 @@ export function GET() {
     list.flatMap((s) => ['', `## ${s.h2}`, '', s.paragraphs.join('\n\n'), ...table(s.table)]);
   const faq = (list: { q: string; a: string }[]) => list.flatMap((f) => ['', `## ${f.q}`, '', f.a]);
 
-  const discord = DISCORD_GUIDES.map((g) =>
+  const discord = DISCORD_GUIDES.filter((g) => !(`/discord-markdown/${g.slug}` in MERGED_PAGES)).map((g) =>
     [
       `# ${g.h1}`,
       '',
@@ -84,7 +85,7 @@ export function GET() {
   );
 
   // The guides for agents come first: they are what a model reading this file most likely needs.
-  const agents = listAgentPages().map((p) => agentPageMarkdown(p).replace(/^# /, '### ').replace(/^## /gm, '#### '));
+  const agents = listAgentPages().filter((p) => !(`/agents/${p.slug}` in MERGED_PAGES)).map((p) => agentPageMarkdown(p).replace(/^# /, '### ').replace(/^## /gm, '#### '));
 
   const body = [
     'Docs MD (docs-md.com) — full text index',

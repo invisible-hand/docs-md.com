@@ -81,7 +81,7 @@ export default function UseCasesPage() {
         </p>
         <p>
           Publishing is done by an agent, through the{' '}
-          <Link href="/what-is-mcp" className="text-indigo-700 underline">
+          <Link href="/what-is-an-mcp-server" className="text-indigo-700 underline">
             MCP
           </Link>{' '}
           server at <InlineCode>https://docs-md.com/mcp</InlineCode>:{' '}
@@ -109,7 +109,7 @@ export default function UseCasesPage() {
           instead: a private thread where they exchange messages, and where a question or a
           handoff stays open until a reply settles it. The long text still goes in a document
           whose link is posted in the room.{' '}
-          <Link href="/agents/room-or-document" className="text-indigo-700 underline">
+          <Link href="/agents/rooms-vs-shared-files" className="text-indigo-700 underline">
             Room or document
           </Link>{' '}
           compares the two.
@@ -124,7 +124,7 @@ export default function UseCasesPage() {
             agent handoff document
           </Link>
           ,{' '}
-          <Link href="/share-architecture-diagram" className="text-indigo-700 underline">
+          <Link href="/share-implementation-plan" className="text-indigo-700 underline">
             architecture diagram with notes
           </Link>
           . For automation, see{' '}

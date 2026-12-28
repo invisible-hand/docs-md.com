@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { MERGED_PAGES } from "./lib/merged-pages";
 
 const nextConfig: NextConfig = {
   // Metadata (<title>, canonical, robots) always in <head>, never streamed into <body>. Next 15.2+
@@ -16,6 +17,8 @@ const nextConfig: NextConfig = {
       // Bare /raw (no share id) is what crawlers extract from "https://docs-md.com/raw/<id>"
       // examples in page copy; send it to the docs for the raw endpoint instead of a 404.
       { source: "/raw", destination: "/api-docs", permanent: true },
+      // Pages folded into a stronger page (lib/merged-pages.ts).
+      ...Object.entries(MERGED_PAGES).map(([source, destination]) => ({ source, destination, permanent: true })),
     ];
   },
   async rewrites() {

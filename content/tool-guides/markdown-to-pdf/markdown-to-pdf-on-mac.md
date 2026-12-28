@@ -65,7 +65,7 @@ Mermaid diagrams are drawn by the browser converter and by VS Code's extension. 
 
 ## Why does my PDF show raw Markdown symbols instead of formatting?
 
-Because it was printed from an app that shows Markdown as plain text, such as TextEdit, Quick Look or Safari opening the `.md` file directly. Those apps print exactly what they display, which is the source with its `#` and `**` characters. Open the file in something that renders Markdown, such as the browser converter or a Markdown editor, and make the PDF from there. The guide to [why a .md file shows symbols](/markdown-viewer/why-md-file-shows-symbols) explains the cause in more detail.
+Because it was printed from an app that shows Markdown as plain text, such as TextEdit, Quick Look or Safari opening the `.md` file directly. Those apps print exactly what they display, which is the source with its `#` and `**` characters. Open the file in something that renders Markdown, such as the browser converter or a Markdown editor, and make the PDF from there. The guide to [why a .md file shows symbols](/markdown-viewer/how-to-open-md-file) explains the cause in more detail.
 
 ## Can I make the PDF look different, such as a larger font or other margins?
 

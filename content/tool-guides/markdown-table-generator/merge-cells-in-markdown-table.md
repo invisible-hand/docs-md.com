@@ -4,7 +4,7 @@ h1: Can you merge cells in a Markdown table?
 description: Not in a pipe table: GFM has no colspan or rowspan. Use an HTML table where the platform renders HTML, a Pandoc grid table, or restructure the data.
 tool: markdown-table-generator
 updated: 2026-11-03
-related: /guides/markdown-table, /html-to-markdown/html-table-to-markdown, /markdown-table-generator/markdown-table-cell-lists-images, /markdown-to-html
+related: /guides/markdown-table, /html-to-markdown/html-table-to-markdown, /guides/markdown-table-line-break, /markdown-to-html
 ---
 No. GitHub Flavored Markdown tables have no colspan or rowspan: each row is one line with one cell per column. To merge cells, write the table in HTML where the platform renders HTML, use a format with span syntax such as Pandoc grid tables, or restructure the data so that no cell has to span.
 

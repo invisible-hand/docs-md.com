@@ -4,7 +4,7 @@ h1: How do I open a .md file on Linux?
 description: A .md file is plain text, so any Linux editor or less opens it. How to see it formatted: glow, Kate's preview, VS Code or a browser viewer.
 tool: markdown-viewer
 updated: 2026-12-19
-related: /markdown-viewer/how-to-open-md-file, /markdown-viewer/preview-markdown-in-vs-code, /markdown-viewer/why-md-file-shows-symbols, /readme-generator/how-to-open-readme-md
+related: /markdown-viewer/how-to-open-md-file, /markdown-viewer/preview-markdown-in-vs-code, /readme-generator/how-to-open-readme-md
 ---
 Open it in your desktop's text editor, or run `less notes.md` in a terminal. A .md file is plain text, so both work, but you see the raw markdown symbols. To read it formatted, use `glow` in the terminal, Kate's Document Preview plugin, VS Code's preview (Ctrl+Shift+V) or a markdown viewer in your browser.
 

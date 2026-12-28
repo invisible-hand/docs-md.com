@@ -4,7 +4,7 @@ h1: What is the difference between a markdown reader and a markdown editor?
 description: A markdown reader shows a .md file formatted; an editor lets you write and change it, usually with a preview. Which you need, and examples of each.
 tool: markdown-viewer
 updated: 2026-10-20
-related: /markdown-viewer/preview-markdown-in-vs-code, /markdown-viewer/why-md-file-shows-symbols, /github-readme-viewer, /markdown-formatter
+related: /markdown-viewer/preview-markdown-in-vs-code, /markdown-viewer/how-to-open-md-file, /github-readme-viewer, /markdown-formatter
 ---
 A markdown reader, also called a viewer, opens a .md file and shows it formatted so you can read it. A markdown editor is for writing and changing the file, usually with a live preview next to the source. Readers need no setup. Editors add saving, file management and writing aids. Many tools do a bit of both.
 
@@ -20,7 +20,7 @@ It is where you write. An editor saves the file, manages folders of files, and h
 
 ## Do I need an editor just to read a .md file?
 
-No. Opening a file in an editor works, but it is more than you need, and editors open the source by default, so you still see `#` and `*` until you switch to the preview. A reader shows the formatted version immediately. If the symbols are what put you off, [why a .md file shows # and * symbols](/markdown-viewer/why-md-file-shows-symbols) explains where they come from. Installing an editor makes sense once you start writing or changing markdown files yourself.
+No. Opening a file in an editor works, but it is more than you need, and editors open the source by default, so you still see `#` and `*` until you switch to the preview. A reader shows the formatted version immediately. If the symbols are what put you off, [why a .md file shows # and * symbols](/markdown-viewer/how-to-open-md-file) explains where they come from. Installing an editor makes sense once you start writing or changing markdown files yourself.
 
 ## Can a plain text editor be a markdown editor?
 

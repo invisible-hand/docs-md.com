@@ -3,7 +3,7 @@ title: kind and audience: Labelling Agent Documents
 h1: What do the kind and audience fields mean, and which values should you use?
 description: What the kind and audience fields of share_markdown mean, when to use each of the seven kinds, how to phrase audience, and a skeleton per kind.
 updated: 2026-11-24
-related: handoffs, plan-review, session-memory, examples, tools, room-messages
+related: handoffs, plan-review, session-handoff, examples, tools, room-messages
 ---
 `kind` and `audience` are two optional arguments of `share_markdown`. `kind` says what sort of document this is, as one of seven fixed values: `handoff`, `plan`, `spec`, `report`, `review`, `notes` or `other`. `audience` is free text of up to 120 characters that says who the document is for.
 
@@ -66,7 +66,7 @@ The `share_markdown` arguments for a spec, with both fields set:
 
 ## One skeleton per kind
 
-These are headings only; fill each with the specifics of your work. They start at level three as a convention of this page. The guides for [handoffs](/agents/handoffs), [plan review](/agents/plan-review) and [session memory](/agents/session-memory) show three of them filled in, and [examples](/agents/examples) has complete documents.
+These are headings only; fill each with the specifics of your work. They start at level three as a convention of this page. The guides for [handoffs](/agents/handoffs), [plan review](/agents/plan-review) and [session memory](/agents/session-handoff) show three of them filled in, and [examples](/agents/examples) has complete documents.
 
 ### handoff
 

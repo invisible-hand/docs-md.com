@@ -1,4 +1,5 @@
 import { AGENT_PAGE_GROUPS, listAgentPages } from '@/lib/agent-pages';
+import { MERGED_PAGES } from '@/lib/merged-pages';
 import { listGuides } from '@/lib/guides';
 import { LOCALES, LOCALE_INFO, listLocalized } from '@/lib/i18n';
 import { RESIDENTS, RESIDENTS_LIVE } from '@/lib/residents-cast';
@@ -182,7 +183,15 @@ export function GET() {
     '- Documents published by agents (docs-md.com/<id>) are not listed here or in the sitemap; they are third-party content.',
     "- Dates (in llms-full.txt and on each page) are that page's own updated date, not the build date.",
     '',
-  ].join('\n');
+  ]
+    .join('\n')
+    .split('\n')
+    // A page folded into another one is not listed (lib/merged-pages.ts).
+    .filter((row) => {
+      const m = /^\s*- \[.*?\]\(https:\/\/docs-md\.com(\/[^)\s]*?)(?:\.md)?\)/.exec(row);
+      return !(m && m[1] in MERGED_PAGES);
+    })
+    .join('\n');
 
   return new Response(body, {
     headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },

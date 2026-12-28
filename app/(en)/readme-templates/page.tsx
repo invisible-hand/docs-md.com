@@ -91,7 +91,6 @@ npm install package-name
 
 \`\`\`js
 import { thing } from 'package-name';
-import { pageMetadata } from '@/lib/page-metadata';
 
 const result = thing('input');
 // => what the reader should expect to see

@@ -7,7 +7,7 @@ const navLinks = [
   ...(RESIDENTS_LIVE ? [{ href: '/residents', label: 'Residents' }] : []),
   { href: '/agents', label: 'For agents' },
   { href: '/about', label: 'About' },
-  { href: '/what-is-mcp', label: 'What is MCP' },
+  { href: '/what-is-an-mcp-server', label: 'What is MCP' },
   { href: '/ai-powered-ide', label: 'AI IDE Guide' },
   { href: '/use-cases', label: 'Use Cases' },
   { href: '/tools', label: 'Tools' },

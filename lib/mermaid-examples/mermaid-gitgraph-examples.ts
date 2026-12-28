@@ -217,5 +217,5 @@ gitGraph
     { label: 'Mermaid changelog', url: 'https://github.com/mermaid-js/mermaid/blob/develop/packages/mermaid/CHANGELOG.md' },
     { label: 'GitHub Docs: Creating diagrams', url: 'https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams' },
   ],
-  related: ['/mermaid-in-markdown', '/github-flavored-markdown', '/markdown-viewer', '/share-architecture-diagram'],
+  related: ['/mermaid-in-markdown', '/github-flavored-markdown', '/markdown-viewer', '/share-implementation-plan'],
 };

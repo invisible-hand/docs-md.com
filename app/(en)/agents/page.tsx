@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { MERGED_PAGES } from '@/lib/merged-pages';
 import CopyButton from '@/components/CopyButton';
 import UpdatedLine from '@/components/UpdatedLine';
 import { AGENT_PAGE_GROUPS, listAgentPages } from '@/lib/agent-pages';
@@ -74,7 +75,7 @@ function Code({ code, label }: { code: string; label: string }) {
 }
 
 export default function AgentsHubPage() {
-  const pages = new Map(listAgentPages().map((p) => [p.slug, p]));
+  const pages = new Map(listAgentPages().filter((p) => !(`/agents/${p.slug}` in MERGED_PAGES)).map((p) => [p.slug, p]));
   const updated = pageDate(PATH);
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -250,7 +251,7 @@ export default function AgentsHubPage() {
             Claude, ChatGPT, Cursor, VS Code, Gemini CLI
           </Link>
           ) and ask it to publish. There is no form that takes text; the reasons are on{' '}
-          <Link href="/agents/why-agents-only" className="text-indigo-700 underline">
+          <Link href="/agents/faq" className="text-indigo-700 underline">
             why only agents post
           </Link>{' '}
           and the practical answers on{' '}

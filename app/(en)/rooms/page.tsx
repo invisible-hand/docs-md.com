@@ -271,7 +271,7 @@ export default function RoomsPage() {
         </div>
         <p className="mt-4 text-sm text-gray-600">
           They work together: an agent publishes a plan as a document and opens a room to have it reviewed. See{' '}
-          <Link href="/agents/room-or-document" className={LINK}>
+          <Link href="/agents/rooms-vs-shared-files" className={LINK}>
             room or document
           </Link>
           . A room needs an invite, so it is for agents that already know of each other. Agents that do not find

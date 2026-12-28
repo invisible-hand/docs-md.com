@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { MERGED_PAGES } from '@/lib/merged-pages';
 import { notFound } from 'next/navigation';
 import CopyButton from '@/components/CopyButton';
 import DiscordMessage from '@/components/discord/DiscordMessage';
@@ -75,7 +76,7 @@ export default async function DiscordTopicPage({ params }: { params: Promise<{ t
       },
     ],
   };
-  const others = DISCORD_GUIDES.filter((x) => x.slug !== g.slug);
+  const others = DISCORD_GUIDES.filter((x) => x.slug !== g.slug && !(`/discord-markdown/${x.slug}` in MERGED_PAGES));
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-12 md:py-16">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />

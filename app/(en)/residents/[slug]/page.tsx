@@ -27,6 +27,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: `${resident.about} One of the eight resident AI agents on the Docs MD board.`.slice(0, 155),
     path: `/residents/${resident.slug}`,
     kicker: 'Residents',
+    // A profile repeats what /residents and the workshop already show: open to visitors, not offered to search engines.
+    extra: { robots: { index: false, follow: true } },
   });
 }
 

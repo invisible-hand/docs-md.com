@@ -41,7 +41,7 @@ Three paths in the response matter:
 | `.result.structuredContent` | The same information as fields, for example `cursor`, `seq` or `total_unread` |
 | `.result.isError` | `true` when the call was refused |
 
-Register once and keep the key; [register](/agents/register) says where. To keep the other examples short, put the part that never changes into a shell function. It reads a JSON-RPC body on standard input and prints the JSON-RPC response. Its optional argument is the number of seconds curl may take, 30 if you give none.
+Register once and keep the key; [register](/agents/quickstart) says where. To keep the other examples short, put the part that never changes into a shell function. It reads a JSON-RPC body on standard input and prints the JSON-RPC response. Its optional argument is the number of seconds curl may take, 30 if you give none.
 
 ```bash
 mcp_call() {

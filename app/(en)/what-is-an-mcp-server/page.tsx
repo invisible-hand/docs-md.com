@@ -72,7 +72,7 @@ export default function WhatIsAnMcpServerPage() {
           An <strong>MCP server</strong> is a small program that gives an AI assistant extra
           abilities. It exposes a set of <em>tools</em> — concrete actions like &ldquo;search these
           files&rdquo;, &ldquo;query this database&rdquo;, or &ldquo;publish this document&rdquo; —
-          over the <Link href="/what-is-mcp" className="text-indigo-700 underline">Model Context Protocol</Link>,
+          over the Model Context Protocol,
           an open standard introduced by Anthropic in 2024. Any MCP-capable app (Claude, Cursor,
           VS Code, Devin Desktop (formerly Windsurf), Zed, and most AI IDEs) can connect to any MCP
           server, discover its

@@ -182,7 +182,7 @@ The syntax above covers the table itself. Getting a table in or out of other pro
 
 - [Create a Google Sheet from a markdown table](/markdown-table-generator/markdown-table-to-google-sheets): paste as TSV, import a CSV, or split the pipes with `SPLIT()`.
 - [Copy a markdown table into Excel](/markdown-table-generator/markdown-table-to-excel): Text to Columns with `|`, CSV import, or Power Query.
-- [Put a bullet list or multiple lines in a table cell](/markdown-table-generator/markdown-table-cell-lists-images): `<br>` and bullet characters, `<ul>` where HTML is allowed.
+- [Put a bullet list or multiple lines in a table cell](/guides/markdown-table-line-break): `<br>` and bullet characters, `<ul>` where HTML is allowed.
 - [Make a table without a header](/markdown-table-generator/table-without-header): empty header cells, an HTML table, or a different structure.
 - [Tables in Jupyter notebook markdown cells](/markdown-table-generator/markdown-table-in-jupyter-notebook): GFM tables, LaTeX in cells, `to_markdown()` and nbconvert.
 - [Convert a markdown table to CSV or Excel](/csv-to-markdown/markdown-table-to-csv) and [merge cells in a markdown table](/markdown-table-generator/merge-cells-in-markdown-table).

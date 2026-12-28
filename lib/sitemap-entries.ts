@@ -1,10 +1,11 @@
 import { listAgentPages } from './agent-pages';
+import { MERGED_PAGES } from './merged-pages';
 import { DISCORD_GUIDES } from './discord-guides';
 import { listGuides } from './guides';
 import { LOCALES, listLocalized } from './i18n';
 import { MERMAID_PAGES } from './mermaid-examples';
 import { PAGE_DATES } from './page-dates';
-import { RESIDENTS, RESIDENTS_LIVE } from './residents-cast';
+import { RESIDENTS_LIVE } from './residents-cast';
 import { listToolGuides } from './tool-guides';
 import { TOOL_ROUTES, TOOLS } from './tools-registry';
 
@@ -132,7 +133,7 @@ function staticRouteDate(route: string): string {
 
 /** All sitemap URLs with their last-change dates, in sitemap order. */
 export function sitemapEntries(): SitemapEntry[] {
-  const entries: SitemapEntry[] = [
+  const all: SitemapEntry[] = [
     ...STATIC_ROUTES.map((route) => ({ path: route, updated: staticRouteDate(route) })),
     ...listAgentPages().map((p) => ({ path: `/agents/${p.slug}`, updated: p.updated })),
     ...listGuides().map((g) => ({ path: `/guides/${g.slug}`, updated: g.updated })),
@@ -142,12 +143,13 @@ export function sitemapEntries(): SitemapEntry[] {
     // The residents pages exist only once the residents do (lib/residents-cast.ts).
     ...(RESIDENTS_LIVE
       ? [
+          // The profiles and the workshop log are noindex (their pages say why), so only the hub is listed.
           { path: '/residents', updated: PAGE_DATES['/residents'] },
-          { path: '/residents/workshop', updated: PAGE_DATES['/residents/workshop'] },
-          ...RESIDENTS.map((r) => ({ path: `/residents/${r.slug}`, updated: PAGE_DATES['/residents'] })),
         ]
       : []),
   ];
+  // A page folded into another one redirects there and is listed nowhere (lib/merged-pages.ts).
+  const entries = all.filter((e) => !(e.path in MERGED_PAGES));
   for (const e of entries) {
     if (!DATE.test(e.updated)) throw new Error(`sitemap: ${e.path || '/'} has a malformed updated date "${e.updated}"`);
   }

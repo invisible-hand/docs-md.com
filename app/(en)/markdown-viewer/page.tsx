@@ -134,7 +134,7 @@ export default function MarkdownViewerPage() {
             how agents publish to Docs MD
           </Link>
           . To send a file instead, click <em>Print / PDF</em>. For a worked example of a diagram-heavy document, see{' '}
-          <Link href="/share-architecture-diagram" className="text-indigo-700 underline">
+          <Link href="/share-implementation-plan" className="text-indigo-700 underline">
             sharing an architecture diagram with notes
           </Link>
           — <em>Load example</em> above opens the same file.

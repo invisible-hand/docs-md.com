@@ -157,7 +157,7 @@ export default function McpConfigGeneratorPage() {
         <p>
           Each client name links to the vendor page the row was read from on {FACTS_CHECKED}. For the background on the
           protocol itself, see{' '}
-          <Link href="/what-is-mcp" className={LINK}>
+          <Link href="/what-is-an-mcp-server" className={LINK}>
             what MCP is
           </Link>{' '}
           and the{' '}

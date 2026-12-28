@@ -4,7 +4,7 @@ h1: How do I view a markdown file in Chrome?
 description: Chrome shows .md files as plain text. Render them with an online viewer or a Markdown extension, and why extensions need file URL access for local files.
 tool: markdown-viewer
 updated: 2026-10-20
-related: /github-readme-viewer, /markdown-viewer/open-md-file-windows, /markdown-viewer/open-md-file-mac, /markdown-viewer/why-md-file-shows-symbols
+related: /github-readme-viewer, /markdown-viewer/open-md-file-windows, /markdown-viewer/open-md-file-mac, /markdown-viewer/how-to-open-md-file
 ---
 Chrome has no markdown renderer, so a .md file opened in it shows as plain text. To see it formatted, open an online markdown viewer in Chrome and drop the file onto it, or install a markdown extension and allow it to access file URLs. The viewer needs no install; the extension renders files you open directly.
 
@@ -51,4 +51,4 @@ Not usefully from the raw text tab: you would get a PDF of the source with every
 
 ## Why does a page say it is markdown but look normal in Chrome?
 
-Because the site converted it before sending it. GitHub, GitLab, documentation sites and wikis store pages as markdown and turn them into HTML on their servers, so Chrome receives ordinary HTML and displays it. You only see raw markdown when Chrome gets the `.md` file itself, from your disk or a raw link. If you are not sure why the symbols appear in the first place, [why a .md file shows # and * symbols](/markdown-viewer/why-md-file-shows-symbols) explains it in a few paragraphs.
+Because the site converted it before sending it. GitHub, GitLab, documentation sites and wikis store pages as markdown and turn them into HTML on their servers, so Chrome receives ordinary HTML and displays it. You only see raw markdown when Chrome gets the `.md` file itself, from your disk or a raw link. If you are not sure why the symbols appear in the first place, [why a .md file shows # and * symbols](/markdown-viewer/how-to-open-md-file) explains it in a few paragraphs.

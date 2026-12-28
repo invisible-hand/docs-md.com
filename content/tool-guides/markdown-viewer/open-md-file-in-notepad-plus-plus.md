@@ -4,7 +4,7 @@ h1: How do I view markdown in Notepad++?
 description: Notepad++ opens a .md file as highlighted plain text. For a formatted preview, install the Markdown Panel plugin from Plugins Admin. Steps and fixes.
 tool: markdown-viewer
 updated: 2026-12-19
-related: /markdown-viewer/open-md-file-windows, /markdown-viewer/preview-markdown-in-vs-code, /markdown-viewer/why-md-file-shows-symbols, /readme-generator/how-to-open-readme-md
+related: /markdown-viewer/open-md-file-windows, /markdown-viewer/preview-markdown-in-vs-code, /markdown-viewer/how-to-open-md-file, /readme-generator/how-to-open-readme-md
 ---
 Right-click the file in File Explorer and choose Edit with Notepad++, or use File, Open. You get the markdown source with the syntax coloured, because Notepad++ ships a Markdown highlighting definition. It has no formatted preview of its own: for headings, tables and lists rendered, install a preview plugin such as Markdown Panel from Plugins, Plugins Admin.
 
@@ -56,4 +56,4 @@ Yes. Notepad++ works on the file on disk, so any viewer that reads the same file
 
 ## Which option should I pick?
 
-If Notepad++ is already your editor and you preview markdown often, install Markdown Panel. If you only open the occasional README, the built-in highlighting plus the browser viewer is enough and adds nothing to your editor. If symbols still look wrong after rendering, [why a .md file shows # and * symbols](/markdown-viewer/why-md-file-shows-symbols) explains the usual causes.
+If Notepad++ is already your editor and you preview markdown often, install Markdown Panel. If you only open the occasional README, the built-in highlighting plus the browser viewer is enough and adds nothing to your editor. If symbols still look wrong after rendering, [why a .md file shows # and * symbols](/markdown-viewer/how-to-open-md-file) explains the usual causes.

@@ -66,7 +66,7 @@ export const GUIDE: DiscordGuide = {
       paragraphs: [
         'Check the space after the marker first: `-item` stays plain text, `- item` becomes a bullet. Then check that the marker is the first thing on the line, after any indent; a hyphen in the middle of a sentence is just a hyphen. For numbered lists, use a number followed by a period, as Discord documents. Other styles such as `1)` are not in Discord’s article.',
         'Lists pasted from a word processor or a web page often arrive with a `•` character instead of a hyphen. Discord’s list markers are the hyphen, the asterisk and a number with a period, so replace each `•` with `-` and a space. Tabs are not what the article describes for indenting either; use two spaces.',
-        'Discord’s help article does not include checkboxes. For a to-do list, use bullets and cross out finished items with [strikethrough](/discord-markdown/strikethrough), which keeps the list readable.',
+        'Discord’s help article does not include checkboxes. For a to-do list, use bullets and cross out finished items with [strikethrough](/discord-markdown/bold-italics-underline), which keeps the list readable.',
       ],
     },
     {

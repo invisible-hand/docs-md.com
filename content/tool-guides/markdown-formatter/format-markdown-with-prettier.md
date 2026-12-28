@@ -4,7 +4,7 @@ h1: How do I format markdown files with Prettier?
 description: Run npx prettier --write "**/*.md" to format every markdown file. What Prettier changes, the proseWrap option, ignore comments and CI checks.
 tool: markdown-formatter
 updated: 2026-10-20
-related: /markdown-formatter/format-markdown-in-vs-code, /markdown-formatter/markdown-formatter-vs-linter, /markdown-lint, /guides/markdown-table
+related: /markdown-formatter/format-markdown-in-vs-code, /markdown-lint, /guides/markdown-table
 ---
 Prettier formats markdown out of the box, with no plugin. Run `npx prettier --write "**/*.md"` from the project root to rewrite every markdown file in place, or `npx prettier --check "**/*.md"` to only report which files would change. Set `proseWrap` in a `.prettierrc` file if you want long paragraphs wrapped at a fixed width.
 

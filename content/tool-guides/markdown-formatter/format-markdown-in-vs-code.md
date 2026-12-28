@@ -19,7 +19,7 @@ The two extensions are:
 - **Prettier - Code formatter**, identifier `esbenp.prettier-vscode`. It uses the Prettier version installed in your project's `node_modules` if there is one, and otherwise the copy bundled with the extension ([prettier-vscode README](https://github.com/prettier/prettier-vscode#readme)).
 - **markdownlint**, identifier `DavidAnson.vscode-markdownlint`. It underlines rule violations as you type and, per its README, "registers itself as a source code formatter for Markdown files", so Format Document applies its automatic fixes ([vscode-markdownlint README](https://github.com/DavidAnson/vscode-markdownlint#readme)).
 
-Many people install both: Prettier for layout, markdownlint for things a printer cannot decide for you, such as a skipped heading level or an image without alt text. The difference is explained in more detail in [What is the difference between a markdown formatter and a linter?](/markdown-formatter/markdown-formatter-vs-linter).
+Many people install both: Prettier for layout, markdownlint for things a printer cannot decide for you, such as a skipped heading level or an image without alt text. The difference is explained in more detail in [What is the difference between a markdown formatter and a linter?](/markdown-formatter/format-markdown-with-prettier).
 
 ## How do I set Prettier as the default formatter for markdown?
 

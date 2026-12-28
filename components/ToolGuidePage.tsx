@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { MERGED_PAGES } from '@/lib/merged-pages';
 import MarkdownRenderer from '@/components/MarkdownRenderer';
 import UpdatedLine from '@/components/UpdatedLine';
 import { ToolIconTile } from '@/components/tools/ToolIcon';
@@ -38,7 +39,7 @@ export default function ToolGuidePage({ guide }: { guide: ToolGuide }) {
   const related = guide.related
     .map((path) => ({ path, label: labelForPath(path) }))
     .filter((r): r is { path: string; label: string } => Boolean(r.label));
-  const siblings = toolGuidesFor(guide.tool).filter(
+  const siblings = toolGuidesFor(guide.tool).filter((g) => !(g.path in MERGED_PAGES)).filter(
     (g) => g.slug !== guide.slug && !guide.related.includes(g.path),
   );
 
@@ -129,7 +130,7 @@ export default function ToolGuidePage({ guide }: { guide: ToolGuide }) {
 
 /** "Questions about <tool>" list for a tool page; renders nothing when the tool has no guides. */
 export function ToolGuideLinks({ tool }: { tool: string }) {
-  const guides = toolGuidesFor(tool);
+  const guides = toolGuidesFor(tool).filter((g) => !(g.path in MERGED_PAGES));
   if (guides.length === 0) return null;
   const t = getTool(tool);
   return (

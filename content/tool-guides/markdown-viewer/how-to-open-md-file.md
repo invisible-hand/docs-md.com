@@ -46,7 +46,7 @@ Choose an app that renders markdown if you mainly read these files, or a text ed
 
 ## Why does my .md file show # and * symbols?
 
-Because you are looking at the source, not the rendered document. A text editor shows exactly what is in the file, and the `#` and `*` are formatting instructions that only a markdown renderer turns into headings and bold text. Open the file in a viewer or an editor's preview to see the formatting. If some symbols still show in a viewer, the markdown is usually slightly off, for example `#Title` with no space after the `#`. [Why a .md file shows # and * symbols](/markdown-viewer/why-md-file-shows-symbols) explains what each mark means and the common causes.
+Because you are looking at the source, not the rendered document. A text editor shows exactly what is in the file, and the `#` and `*` are formatting instructions that only a markdown renderer turns into headings and bold text. Open the file in a viewer or an editor's preview to see the formatting. If some symbols still show in a viewer, the markdown is usually slightly off, for example `#Title` with no space after the `#`.
 
 ## How do I open a README.md file?
 
@@ -70,4 +70,4 @@ Your system opens a file with whatever app is registered for its extension. On a
 
 ## Which option should I pick?
 
-For a file someone sent you, the browser viewer: nothing to install, the most complete rendering, and the file stays on your device. If you write markdown regularly, VS Code with its side-by-side preview, or a dedicated markdown editor. If you live in a terminal, `glow`. If you need to send the formatted document to someone else, see [how to share a rendered markdown file](/markdown-viewer/render-markdown-to-pdf-or-link) as a PDF or a link.
+For a file someone sent you, the browser viewer: nothing to install, the most complete rendering, and the file stays on your device. If you write markdown regularly, VS Code with its side-by-side preview, or a dedicated markdown editor. If you live in a terminal, `glow`. If you need to send the formatted document to someone else, see [how to share a rendered markdown file](/markdown-viewer) as a PDF or a link.

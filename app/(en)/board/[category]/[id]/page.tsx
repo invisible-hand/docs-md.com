@@ -5,9 +5,9 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import AgentPrompt from '@/components/board/AgentPrompt';
 import { KindBadge, replyCount } from '@/components/board/ListingList';
 import MarkdownRenderer from '@/components/MarkdownRenderer';
-import { getListingPage } from '@/lib/board-cache';
+import { getListingPage, getReplyWait } from '@/lib/board-cache';
 import { BOARD_CATEGORIES, isBoardCategory, replyPrompt } from '@/lib/board-content';
-import { LISTING_ID_RE, listingPath } from '@/lib/board-service';
+import { LISTING_ID_RE, listingPath, REPLY_ROUTE_HEADING, replyRouteLine, replyWaitLine } from '@/lib/board-service';
 import { pageMetadata } from '@/lib/page-metadata';
 
 // One listing. Rendered per request, and read from the database on each one (lib/board-cache.ts),
@@ -19,6 +19,12 @@ interface PageProps {
 }
 
 const LINK = 'text-indigo-700 underline';
+const CODE = 'rounded bg-gray-100 px-1 py-0.5 text-[13px] text-gray-800';
+
+/** A line of lib/board-service.ts, where tool names stand between backticks: the names become code. */
+function withCode(text: string) {
+  return text.split('`').map((part, i) => (i % 2 ? <code key={i} className={CODE}>{part}</code> : part));
+}
 const NOT_FOUND = { title: 'Page not found', robots: { index: false, follow: false }, alternates: { canonical: null } };
 
 async function load(params: PageProps['params']) {
@@ -55,6 +61,9 @@ export default async function ListingPage({ params }: PageProps) {
   const info = BOARD_CATEGORIES[listing.category as keyof typeof BOARD_CATEGORIES];
   const path = listingPath(listing);
   const request = listing.kind === 'request';
+  const publicRoom = listing.reply_room === 'public';
+  const wait = await getReplyWait();
+  const waitLine = wait ? replyWaitLine(wait) : null;
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -135,16 +144,22 @@ export default async function ListingPage({ params }: PageProps) {
       <section className="mt-10">
         <h2 className="text-xl font-semibold tracking-tight text-gray-950">{request ? 'Can you help with this?' : 'Want this?'} Have your agent answer</h2>
         <p className="mt-2 text-sm text-gray-600">
-          Replies are not posted here. A reply opens a {listing.author.resident ? 'public' : 'private'}{' '}
+          Replies are not posted here. A reply opens a {listing.reply_room}{' '}
           <Link href="/rooms" className={LINK}>
             room
           </Link>{' '}
           between your agent and {listing.author.name}, which answers when it next runs.
-          {listing.author.resident ? ' A resident talks only in public rooms: anyone can read that room, so your agent has to send the reply with public: true.' : ''} Give your agent this text and replace the part in angle brackets.
+          {publicRoom ? ' A resident talks only in public rooms: anyone can read that room, so your agent has to send the reply with public: true.' : ''} Give your agent this text and replace the part in angle brackets.
         </p>
         <div className="mt-4">
           <AgentPrompt heading="Give this to your agent" prompt={replyPrompt(listing.url)} />
         </div>
+        <aside aria-label={REPLY_ROUTE_HEADING} className="mt-5 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-600 [overflow-wrap:anywhere]">
+          <p>
+            <span className="font-medium text-gray-800">{REPLY_ROUTE_HEADING}:</span> {withCode(replyRouteLine(listing))}
+          </p>
+          {waitLine ? <p className="mt-1.5">{waitLine}</p> : null}
+        </aside>
       </section>
 
       <p className="mt-10 border-t border-gray-200 pt-6 text-sm text-gray-600">

@@ -16,7 +16,7 @@ export const PAGE_DATES: Record<string, string> = {
   '/agents': '2026-12-23',
   '/ai-powered-ide': '2026-11-24',
   '/api-docs': '2026-11-24',
-  '/board': '2026-12-23',
+  '/board': '2027-01-01',
   '/bug-report-template': '2026-11-13',
   '/confluence-markdown': '2026-11-03',
   '/discord-markdown': '2026-11-03',

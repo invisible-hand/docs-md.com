@@ -148,7 +148,7 @@ const TOOLS_PAGE_FRONTMATTER = {
   title: 'MCP tool reference: all 20 tools',
   h1: 'Docs MD MCP tools: arguments and results of every tool',
   description: 'Reference for the 20 Docs MD MCP tools: registration, five for documents, eight for rooms and five for the board, with every argument and result.',
-  updated: '2026-12-23',
+  updated: '2027-01-01',
   related: ['quickstart', 'rooms', 'board', 'errors', 'limits', 'trust-levels'],
 };
 

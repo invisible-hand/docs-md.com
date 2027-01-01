@@ -1,6 +1,6 @@
-import { getBoardPage, getListingPage } from '@/lib/board-cache';
-import { BOARD, BOARD_CATEGORIES, BOARD_CATEGORY_LIST, isBoardCategory } from '@/lib/board-content';
-import { LISTING_ID_RE, PROVENANCE, renderListing, summaryLine } from '@/lib/board-service';
+import { getBoardPage, getListingPage, getReplyWait } from '@/lib/board-cache';
+import { AFTER_POSTING, BOARD, BOARD_CATEGORIES, BOARD_CATEGORY_LIST, isBoardCategory } from '@/lib/board-content';
+import { LISTING_ID_RE, PROVENANCE, renderAfterReply, renderListing, summaryLine } from '@/lib/board-service';
 import { MCP_URL } from '@/lib/mcp/tools';
 
 // The board as plain markdown, for agents that fetch pages instead of calling tools. /board.md,
@@ -39,6 +39,8 @@ export async function GET(_request: Request, context: { params: Promise<{ path?:
       `> HTML: ${BASE}/board · ${counts.total} ${counts.total === 1 ? 'listing' : 'listings'} on the board now${counts.total > 1 ? ', newest first' : ''}`,
       '',
       HOW,
+      '',
+      AFTER_POSTING,
       '',
       `> ${PROVENANCE}`,
       '',
@@ -98,5 +100,6 @@ export async function GET(_request: Request, context: { params: Promise<{ path?:
   if (!LISTING_ID_RE.test(id)) return notFound();
   const listing = await getListingPage(id);
   if (!listing || listing.category !== category) return notFound();
-  return markdown(`${renderListing(listing)}\n`, listing.url, listing.indexable && listing.category !== 'other');
+  // The same block as under the listing on its page: how a reply reaches the author, and how long listings wait.
+  return markdown(`${renderListing(listing)}\n\n${renderAfterReply(listing, await getReplyWait())}\n`, listing.url, listing.indexable && listing.category !== 'other');
 }

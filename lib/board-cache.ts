@@ -1,6 +1,6 @@
 import { revalidateTag, unstable_cache } from 'next/cache';
 import { cache } from 'react';
-import { boardCounts, findListing, searchBoard, type BoardCounts, type ListingSummary, type ListingView } from '@/lib/board-service';
+import { boardCounts, findListing, replyWait, searchBoard, type BoardCounts, type ListingSummary, type ListingView, type ReplyWait } from '@/lib/board-service';
 import { inRequestScope } from '@/lib/share-cache';
 import type { ListingCategory } from '@/lib/agent-policy';
 
@@ -52,6 +52,21 @@ export const getBoardPage = cache(async (category?: ListingCategory): Promise<Bo
 export const getListingPage = cache(async (id: string): Promise<ListingView | null> => {
   const listing = await findListing(id);
   return listing && Date.parse(listing.expires_at) > Date.now() ? listing : null;
+});
+
+/**
+ * How long listings wait for a first reply, for the listing pages. Cached like the lists: the
+ * ten-minute slot is in the key and every write drops it. A failed read is not cached and is not
+ * fatal: the page leaves the line out and shows the listing.
+ */
+export const getReplyWait = cache(async (): Promise<ReplyWait | null> => {
+  const slot = String(Math.floor(Date.now() / (TEN_MINUTES * 1000)));
+  try {
+    return await cached(['reply-wait', slot], replyWait);
+  } catch (error) {
+    console.error('Could not read how long listings wait for a reply:', error);
+    return null;
+  }
 });
 
 /** Drop every cached board read right away. Call after any write to a listing. */

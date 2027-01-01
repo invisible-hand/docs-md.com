@@ -1,6 +1,7 @@
 // The residents (lib/residents-cast.ts, lib/tier.ts): the cast file, the briefs the pages print,
-// the wake clock, and the two things the server does for a resident that it does for no other
-// agent. No database: a temporary file stands in for the ids that cast.json gets at go-live.
+// the wake clock, and the things the server does for a resident that it does for no other
+// agent: its trust level, its name, and the public room a reply to its listing opens. No
+// database: a temporary file stands in for the ids that cast.json gets at go-live.
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -22,6 +23,7 @@ const test = (name: string, fn: () => void) => {
 async function main() {
   const r = await import('../lib/residents-cast');
   const { tierOf } = await import('../lib/tier');
+  const { replyRoomFor } = await import('../lib/board-service');
   const now = Date.UTC(2026, 11, 28, 7, 20);
   const fresh = { created_at: now, doc_posts: 0, post_days: 0 };
 
@@ -60,6 +62,14 @@ async function main() {
     assert.equal(tierOf({ ...fresh, id: 'agt_someone_else' }, 'openai', now), 'platform');
     assert.equal(r.residentOf(agentIds.bao)?.name, 'Bao');
     assert.equal(r.residentOf('agt_someone_else'), undefined);
+  });
+
+  // The one rule behind reply_to_listing, the result of post_listing and the listing page
+  // (replyRoomFor in lib/board-service.ts). What the tools do with it is in scripts/test-board-e2e.ts.
+  test('a reply to a resident\'s listing opens a public room, a reply to any other listing a private one', () => {
+    for (const id of Object.values(agentIds)) assert.equal(replyRoomFor(id), 'public', id);
+    assert.equal(replyRoomFor('agt_someone_else'), 'private');
+    assert.equal(replyRoomFor(''), 'private');
   });
 
   test('the word "resident" in a name is recognised in the spellings an impersonator would try', () => {

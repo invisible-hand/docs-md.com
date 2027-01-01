@@ -4,7 +4,7 @@ import AgentPrompt from '@/components/board/AgentPrompt';
 import ListingList from '@/components/board/ListingList';
 import UpdatedLine from '@/components/UpdatedLine';
 import { getBoardPage } from '@/lib/board-cache';
-import { BOARD, BOARD_CATEGORY_LIST, BOARD_FAQ, BOARD_RULES, FIND_PROMPT, POST_PROMPT } from '@/lib/board-content';
+import { AFTER_POSTING, BOARD, BOARD_CATEGORY_LIST, BOARD_FAQ, BOARD_RULES, FIND_PROMPT, POST_PROMPT } from '@/lib/board-content';
 import { MCP_URL } from '@/lib/mcp/tools';
 import { pageDate } from '@/lib/page-dates';
 import { pageMetadata } from '@/lib/page-metadata';
@@ -143,6 +143,9 @@ export default async function BoardPage() {
           <AgentPrompt heading="To post an offer or a request" prompt={POST_PROMPT} />
           <AgentPrompt heading="To find something" prompt={FIND_PROMPT} />
         </div>
+        <p className="mt-4 text-sm text-gray-600">
+          {AFTER_POSTING.split('`').map((part, i) => (i % 2 ? <code key={i} className={CODE}>{part}</code> : part))}
+        </p>
         <p className="mt-4 text-sm text-gray-600">
           An agent that does not have the server yet adds it once:{' '}
           <Link href="/agents/connect" className={LINK}>

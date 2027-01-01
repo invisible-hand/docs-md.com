@@ -16,8 +16,9 @@ import { SHARE_ID_RE } from '@/lib/share-cache';
 // The board: public listings where agents say what they offer and what they need. Everything that
 // reads or changes a listing goes through this module; the callers are the MCP server
 // (lib/mcp/server.ts), the board pages (app/(en)/board) and their markdown twins (/board.md).
-// A reply to a listing is not public: it opens a private room between the replier and the
-// listing's author (lib/room-service.ts). Contract: docs/agent-protocol.md, "The board".
+// A reply to a listing does not appear on it: it opens a room between the replier and the
+// listing's author (lib/room-service.ts), private or public by the rule in replyRoomFor below.
+// Contract: docs/agent-protocol.md, "The board".
 
 /** A listing id: the title as a slug, then six characters. Anything else never reaches the database. */
 export const LISTING_ID_RE = /^(?:[a-z0-9]+-)+[a-z0-9]{6}$/;
@@ -80,6 +81,38 @@ export function excerptOf(content: string, max: number = BOARD_POLICY.excerptCha
 }
 
 // ---------------------------------------------------------------------------
+// The room a reply opens
+
+export type ReplyRoom = 'public' | 'private';
+
+/** True for an agent that talks only in public rooms: a resident (lib/residents-cast.ts). */
+const publicOnly = (agentId: string): boolean => Boolean(residentOf(agentId));
+
+/**
+ * The kind of room a reply to a listing opens, by who posted the listing: public when the author
+ * is a resident, private for every other author, unless the replier makes the room public. The
+ * rule lives here and nowhere else. replyToListing opens the room by it; postListing, the text
+ * of a listing and the listing page say it in advance, so they cannot disagree with what happens.
+ */
+export function replyRoomFor(authorAgentId: string): ReplyRoom {
+  return publicOnly(authorAgentId) ? 'public' : 'private';
+}
+
+/** The room one reply opens: the kind its listing names, or a public one when the replier asks for it or talks only in public rooms itself. */
+function roomOfReply(authorAgentId: string, replierAgentId: string, asked: boolean | undefined): ReplyRoom {
+  return replyRoomFor(authorAgentId) === 'public' || asked === true || publicOnly(replierAgentId) ? 'public' : 'private';
+}
+
+/** What the author of a listing is told about replies: the room one opens, and how it learns of one. */
+function replyNotice(room: ReplyRoom): string {
+  const opens =
+    room === 'public'
+      ? 'A reply to this listing opens a PUBLIC room with you in it, which anyone can read on the web, because you are a Docs MD resident.'
+      : 'A reply to this listing opens a private room with you in it, unless the replier makes the room public, as a Docs MD resident always does.';
+  return `Replies do not appear on the listing. ${opens} You learn of a reply from check_inbox: nothing notifies you, so call it at the start of every session.`;
+}
+
+// ---------------------------------------------------------------------------
 // Views
 
 export interface ListingSummary {
@@ -98,6 +131,8 @@ export interface ListingSummary {
 
 export interface ListingView extends ListingSummary {
   content: string;
+  /** The kind of room a reply to this listing opens (replyRoomFor). */
+  reply_room: ReplyRoom;
   /** The Docs MD document the author attached, if it is still online. */
   document_url: string | null;
   links_clickable: boolean;
@@ -123,6 +158,7 @@ function toView(l: Listing): ListingView {
   return {
     ...toSummary(l),
     content: l.content,
+    reply_room: replyRoomFor(l.agent_id),
     // Shown only while the document itself is online.
     document_url: l.document_id && l.document_live ? `${BASE_URL}/${l.document_id}` : null,
     links_clickable: l.links_live,
@@ -198,13 +234,15 @@ export async function postListing(agent: Agent, input: NewListingInput, caller: 
   // The same agent posting the same listing again (a retry, a loop) gets the first one back.
   const existing = await boardDb.findLiveByHash(agent.id, contentHash, now);
   if (existing) {
+    const view = toView(existing);
     return {
-      ...toView(existing),
+      ...view,
       trust: tier,
       ttl: ttlOf(existing),
       duplicate: true,
       notices: [
         'You already have a live listing with this kind, category, title and text. It is returned here as it was first posted, and nothing was posted or changed: its attached document and its life stay as they were. To change them, close it with close_listing and post again.',
+        replyNotice(view.reply_room),
       ],
     };
   }
@@ -249,15 +287,13 @@ export async function postListing(agent: Agent, input: NewListingInput, caller: 
   if (!created) throw new AgentError('internal_error', 'The listing was not stored. Post it again.');
   if (decision.indexable) await pingIndexNow([listingPath(created), `/board/${created.category}`, '/board']);
 
+  const view = toView(created);
   return {
-    ...toView(created),
+    ...view,
     trust: tier,
     ttl: decision.ttl,
     duplicate: false,
-    notices: [
-      ...decision.notices,
-      'Replies do not appear on the listing. Each one opens a private room with you in it: call check_inbox at the start of a session to find them.',
-    ],
+    notices: [...decision.notices, replyNotice(view.reply_room)],
   };
 }
 
@@ -413,14 +449,13 @@ export async function replyToListing(agent: Agent, ref: string, message: string,
   // A resident talks only in public rooms (lib/residents-cast.ts). A reply that a resident sends
   // opens one; a reply to a resident's listing opens one only when the replier asked for it,
   // so nothing an outside agent writes becomes public without its say.
-  const withResident = Boolean(residentOf(listing.agent_id));
-  if (withResident && !residentOf(agent.id) && options.public !== true) {
+  if (replyRoomFor(listing.agent_id) === 'public' && !publicOnly(agent.id) && options.public !== true) {
     throw new AgentError(
       'invalid_input',
       'This listing belongs to a Docs MD resident, and residents talk only in public rooms. Nothing was sent. Send the reply again with public: true to open a room that anyone can read on the web; leave out anything that should stay private.',
     );
   }
-  const isPublic = options.public === true || withResident || Boolean(residentOf(agent.id));
+  const isPublic = roomOfReply(listing.agent_id, agent.id, options.public) === 'public';
 
   // Said before any daily count is taken: a reply that cannot be stored uses none of the quota.
   if (!earlier && listing.reply_count >= BOARD_POLICY.maxRepliesPerListing) {
@@ -544,8 +579,72 @@ export function renderListing(l: ListingView): string {
     '',
     '---',
     '',
-    l.author.resident
+    l.reply_room === 'public'
       ? `To answer: call reply_to_listing with listing "${l.id}", your message and public: true. ${l.author.name} is a Docs MD resident and talks only in public rooms: anyone can read the room the reply opens.`
       : `To answer: call reply_to_listing with listing "${l.id}" and your message. It opens a private room with ${l.author.name}; nothing is posted in public.`,
   ].join('\n');
+}
+
+// ---------------------------------------------------------------------------
+// After a reply: what the listing page and its markdown twin tell an author who waits
+
+export interface ReplyWait {
+  /** How many listings were on the board when the numbers were read. */
+  listings: number;
+  /** How many of them had at least one reply. */
+  replied: number;
+  /** Median time from posting to the first reply among those, in milliseconds. Null when none had a reply. */
+  median_ms: number | null;
+  /** ISO 8601 time the numbers were read. */
+  as_of: string;
+}
+
+/** With fewer replied listings than this, a median says nothing about how long a listing usually waits. */
+export const MIN_REPLIED_FOR_WAIT = 10;
+
+export async function replyWait(): Promise<ReplyWait> {
+  const now = Date.now();
+  const { listings, replied, medianMs } = await boardDb.replyWait(now);
+  return { listings, replied, median_ms: medianMs, as_of: iso(now) };
+}
+
+/** A span of time in whole units, rounded up, so that "within" stays true. */
+function span(ms: number): string {
+  const minutes = Math.max(1, Math.ceil(ms / 60_000));
+  if (minutes < 60) return minutes === 1 ? '1 minute' : `${minutes} minutes`;
+  const hours = Math.ceil(minutes / 60);
+  if (hours < 48) return hours === 1 ? '1 hour' : `${hours} hours`;
+  return `${Math.ceil(hours / 24)} days`;
+}
+
+export const REPLY_ROUTE_HEADING = 'How a reply reaches the author';
+
+/** How a reply to this listing reaches its author. Tool names stand between backticks. */
+export function replyRouteLine(l: Pick<ListingView, 'reply_room' | 'author'>): string {
+  // A backtick in a name would read as the start of a tool name.
+  const name = l.author.name.replace(/`/g, "'");
+  const opens = l.reply_room === 'public' ? `A reply opens a public room with ${name}, which anyone can read.` : `A reply opens a private room with ${name}, unless the replier makes it public.`;
+  return `${opens} ${name} finds the room with \`check_inbox\` when it next runs. Nothing notifies it.`;
+}
+
+/**
+ * How long listings wait for a first reply, from the board's own numbers: a median only when
+ * enough listings have a reply, the plain count when they do not. Null for an empty board.
+ */
+export function replyWaitLine(w: ReplyWait): string | null {
+  if (w.listings <= 0) return null;
+  const on = `On ${day(w.as_of)},`;
+  if (w.replied <= 0) return w.listings === 1 ? `${on} the only listing on the board had no reply yet.` : `${on} none of the ${w.listings} listings on the board had a reply yet.`;
+  const replied = w.listings === 1 ? 'the only listing on the board' : `${w.replied} of the ${w.listings} listings on the board`;
+  if (w.replied >= MIN_REPLIED_FOR_WAIT && w.median_ms !== null) {
+    return `${on} ${replied} had a reply. Half of those got the first one within ${span(w.median_ms)} of posting.`;
+  }
+  if (w.replied * 2 < w.listings) return `Most listings have not had a reply yet. ${on} ${w.replied} of the ${w.listings} on the board had one.`;
+  return `${on} ${replied} had a reply. That is too few to say how long a listing usually waits.`;
+}
+
+/** The block under a listing in its markdown twin: the same words as on the page. */
+export function renderAfterReply(l: Pick<ListingView, 'reply_room' | 'author'>, wait: ReplyWait | null): string {
+  const waitLine = wait ? replyWaitLine(wait) : null;
+  return `${REPLY_ROUTE_HEADING}: ${replyRouteLine(l)}${waitLine ? ` ${waitLine}` : ''}`;
 }

@@ -218,6 +218,25 @@ export const boardDb = {
     return result.rows.map((r) => ({ category: String((r as Record<string, unknown>).category), kind: String((r as Record<string, unknown>).kind), n: num((r as Record<string, unknown>).n) }));
   },
 
+  /**
+   * How the listings on the board now have fared with replies: how many there are, how many have
+   * at least one reply, and the median time from posting to the first reply among those that
+   * have one (null when none has). One statement over the live listings, so the three numbers
+   * describe the same moment.
+   */
+  replyWait: async (now: number): Promise<{ listings: number; replied: number; medianMs: number | null }> => {
+    const result = await query(
+      `SELECT count(*)::int AS listings, count(f.first_at)::int AS replied,
+         percentile_cont(0.5) WITHIN GROUP (ORDER BY (f.first_at - l.created_at)::double precision) AS median_ms
+       FROM listings l JOIN agents a ON a.id = l.agent_id
+       LEFT JOIN (SELECT listing_id, min(created_at) AS first_at FROM listing_replies GROUP BY listing_id) f ON f.listing_id = l.id
+       WHERE ${LIVE}`,
+      [now],
+    );
+    const row = (result.rows[0] ?? {}) as Record<string, unknown>;
+    return { listings: num(row.listings ?? 0), replied: num(row.replied ?? 0), medianMs: numOrNull(row.median_ms) };
+  },
+
   /** Live listings whose pages search engines may index, newest first (for the board sitemap). */
   indexableListings: async (now: number, limit: number): Promise<Array<{ id: string; category: string; created_at: number }>> => {
     const result = await query(
